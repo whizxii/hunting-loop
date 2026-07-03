@@ -1,0 +1,21 @@
+# Core engine (all Python 3.9-compatible)
+pydantic>=2,<3
+pyyaml>=6
+python-dotenv>=1
+
+# Signals / live layers
+fastapi>=0.110
+uvicorn>=0.29
+feedparser>=6.0
+apscheduler>=3.10
+
+# Free-partial enrichment (best-effort, network-dependent)
+requests>=2.31
+beautifulsoup4>=4.12
+dnspython>=2.6
+
+# Optional real-LLM adapter (only used if GROQ_API_KEY is set)
+groq>=0.11
+
+# Tests
+pytest>=8

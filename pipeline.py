@@ -45,12 +45,14 @@ class Pipeline:
         # 1) Dedupe: same account + signal_type + day is idempotent.
         key = signal.dedupe_key()
         if self.store.signal_seen(key):
-            return {
+            trace = {
                 "status": "duplicate",
                 "account_id": signal.account_id,
                 "signal_type": signal.signal_type,
                 "ts": ts,
             }
+            self.store.save_trace(trace)
+            return trace
         self.store.save_signal(signal)
 
         # 2) Enrich (contacts + relevant startups).
@@ -76,7 +78,7 @@ class Pipeline:
             self.store.queue_review(draft, result, ts)
             decision = "review"
 
-        return {
+        trace = {
             "status": "processed",
             "account_id": account.id,
             "account_name": account.name,
@@ -92,3 +94,5 @@ class Pipeline:
             "decision": decision,
             "reasons": result.reasons,
         }
+        self.store.save_trace(trace)
+        return trace

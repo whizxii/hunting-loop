@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from models import Draft, GateResult, Lead, Signal
 
@@ -72,6 +72,14 @@ CREATE TABLE IF NOT EXISTS review_queue (
     opener      TEXT,
     report      TEXT,
     ts          TEXT
+);
+
+CREATE TABLE IF NOT EXISTS trace_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  TEXT NOT NULL,
+    signal_type TEXT,
+    ts          TEXT,
+    payload     TEXT NOT NULL
 );
 """
 
@@ -206,6 +214,48 @@ class Store:
             ),
         )
         self.conn.commit()
+
+    # --- trace log ----------------------------------------------------------- #
+    def save_trace(self, trace: Dict[str, Any]) -> None:
+        """Append pipeline.run()'s own return dict, verbatim, as the trace feed.
+
+        This is the single source of truth for a replayable trace -- avoids
+        fragile post-hoc joins across signals/leads/drafts/dispatch_log, whose
+        keys aren't 1:1 (leads is upserted, so history there is lost).
+        """
+        self.conn.execute(
+            "INSERT INTO trace_log (account_id, signal_type, ts, payload) VALUES (?,?,?,?)",
+            (
+                trace.get("account_id", ""),
+                trace.get("signal_type", ""),
+                trace.get("ts", ""),
+                json.dumps(trace),
+            ),
+        )
+        self.conn.commit()
+
+    def all_traces(self) -> List[Dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT payload FROM trace_log ORDER BY id ASC"
+        ).fetchall()
+        return [json.loads(r["payload"]) for r in rows]
+
+    # --- account-scoped draft lookups (dashboard draft-expand) -------------- #
+    def latest_dispatch(self, account_id: str) -> Optional[Dict[str, Any]]:
+        row = self.conn.execute(
+            "SELECT account_id, contact, confidence, decision, opener, report, ts "
+            "FROM dispatch_log WHERE account_id = ? ORDER BY id DESC LIMIT 1",
+            (account_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def latest_review(self, account_id: str) -> Optional[Dict[str, Any]]:
+        row = self.conn.execute(
+            "SELECT account_id, confidence, reasons, opener, report, ts "
+            "FROM review_queue WHERE account_id = ? ORDER BY id DESC LIMIT 1",
+            (account_id,),
+        ).fetchone()
+        return dict(row) if row else None
 
     # --- counts (used by metrics) ------------------------------------------ #
     def count(self, table: str) -> int:

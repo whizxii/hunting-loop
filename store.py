@@ -14,9 +14,9 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
-from models import Draft, GateResult, Lead
+from models import Draft, GateResult, Lead, Signal
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts (
@@ -105,6 +105,14 @@ class Store:
             "SELECT 1 FROM signals WHERE dedupe_key = ?", (dedupe_key,)
         ).fetchone()
         return row is not None
+
+    def signals_for_account(self, account_id: str) -> List[Signal]:
+        """All stored signals for an account (so density reflects the full set)."""
+        rows = self.conn.execute(
+            "SELECT payload FROM signals WHERE account_id = ? ORDER BY ts",
+            (account_id,),
+        ).fetchall()
+        return [Signal.model_validate_json(r["payload"]) for r in rows]
 
     def save_signal(self, signal: Any) -> None:
         self.conn.execute(

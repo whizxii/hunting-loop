@@ -83,7 +83,10 @@ class Store:
         self.db_path = Path(db_path)
         if fresh and self.db_path.exists():
             self.db_path.unlink()
-        self.conn = sqlite3.connect(str(self.db_path))
+        # check_same_thread=False: FastAPI runs sync endpoints in a threadpool, so
+        # the connection is used from worker threads. Fine at this (low-concurrency,
+        # demo) scale; production would use a real pooled database.
+        self.conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(_SCHEMA)
         self.conn.commit()

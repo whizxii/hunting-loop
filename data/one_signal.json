@@ -1,0 +1,7 @@
+{
+  "account_id": "intel-capital",
+  "signal_type": "competitor_tool",
+  "source": "webhook-demo",
+  "ts": "2026-07-03T10:30:00",
+  "raw": {"note": "Intel Capital seen evaluating a rival landscape-mapping tool"}
+}

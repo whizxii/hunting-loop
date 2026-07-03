@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 import ControlTower from './components/ControlTower'
+import GateSelfTest from './components/GateSelfTest'
 import Header from './components/Header'
+import LeadsTable from './components/LeadsTable'
 import TraceFeed from './components/TraceFeed'
 import { getState, runDemo, type DashboardState, type IcpId } from './lib/api'
+
+const LEGEND = [
+  'real: scoring / gate / orchestration',
+  'mocked (free-default): enrichment / dispatch',
+  'drafts: live Groq on expand',
+]
 
 function App() {
   const [state, setState] = useState<DashboardState | null>(null)
@@ -39,8 +47,16 @@ function App() {
           <>
             <ControlTower metrics={state.metrics} />
             <TraceFeed traces={state.traces} />
+            <LeadsTable leads={state.leads} />
+            <GateSelfTest />
           </>
         )}
+
+        <footer className="flex flex-wrap gap-x-4 gap-y-1 justify-center text-[11px] text-white/30 py-2">
+          {LEGEND.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </footer>
       </div>
     </div>
   )

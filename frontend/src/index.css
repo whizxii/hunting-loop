@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/600.css";
+@import "@fontsource/space-grotesk/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+
+/* Design tokens ported from kunj-portfolio-v3-repo's tailwind.config.ts
+   (brand-red/brand-orange-light/gradient/glow are exact ports; the obsidian
+   dark palette and semantic tier colors are this dashboard's own additions --
+   see the design-language notes in the build plan for the full rationale). */
+@theme {
+  --color-obsidian: #0a0a0c;
+  --color-obsidian-light: #1d1d1f;
+  --color-brand-red: #E8192C;
+  --color-brand-orange: #FF6040;
+  --color-brand-dark: #C8331E;
+
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  --shadow-brand-glow: 0 0 40px -10px rgba(232, 25, 44, 0.4);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-obsidian);
+  color: #f5f5f5;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

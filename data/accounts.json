@@ -1,0 +1,140 @@
+[
+  {
+    "id": "barclays-ventures",
+    "name": "Barclays Ventures",
+    "parent": "Barclays",
+    "sector": "BFSI",
+    "thesis": "Embedded finance and payments infrastructure for enterprise.",
+    "size_band": ">$1B AUM",
+    "budget_autonomous": true,
+    "domain": "barclays.com",
+    "contacts": [
+      {"name": "Priya Nair", "role": "Managing Director, Ventures", "email": "", "linkedin": "linkedin.com/in/priyanair"},
+      {"name": "Tom Ellis", "role": "Investment Principal", "email": "", "linkedin": "linkedin.com/in/tomellis"}
+    ]
+  },
+  {
+    "id": "intel-capital",
+    "name": "Intel Capital",
+    "parent": "Intel",
+    "sector": "semiconductor",
+    "thesis": "Silicon, edge compute and foundry-ecosystem startups.",
+    "size_band": ">$1B AUM",
+    "budget_autonomous": true,
+    "domain": "intel.com",
+    "contacts": [
+      {"name": "Marcus Feld", "role": "Managing Director", "email": "", "linkedin": "linkedin.com/in/marcusfeld"},
+      {"name": "Anita Rao", "role": "Senior Investment Manager", "email": "", "linkedin": "linkedin.com/in/anitarao"}
+    ]
+  },
+  {
+    "id": "qualcomm-ventures",
+    "name": "Qualcomm Ventures",
+    "parent": "Qualcomm",
+    "sector": "semiconductor",
+    "thesis": "Edge AI, 5G and on-device inference.",
+    "size_band": "$500M-$1B AUM",
+    "budget_autonomous": true,
+    "domain": "qualcomm.com",
+    "contacts": [
+      {"name": "David Chen", "role": "Head of Ventures", "email": "", "linkedin": "linkedin.com/in/davidchen"},
+      {"name": "Lena Ortiz", "role": "Principal", "email": "", "linkedin": "linkedin.com/in/lenaortiz"}
+    ]
+  },
+  {
+    "id": "citi-ventures",
+    "name": "Citi Ventures",
+    "parent": "Citigroup",
+    "sector": "BFSI",
+    "thesis": "Fintech, risk and compliance automation.",
+    "size_band": ">$1B AUM",
+    "budget_autonomous": true,
+    "domain": "citi.com",
+    "contacts": [
+      {"name": "Sarah Whitman", "role": "Managing Director", "email": "", "linkedin": "linkedin.com/in/sarahwhitman"},
+      {"name": "Raj Patel", "role": "Investment Principal", "email": "", "linkedin": "linkedin.com/in/rajpatel"}
+    ]
+  },
+  {
+    "id": "m12",
+    "name": "M12",
+    "parent": "Microsoft",
+    "sector": "software",
+    "thesis": "Enterprise SaaS, developer tools and AI infrastructure.",
+    "size_band": ">$1B AUM",
+    "budget_autonomous": true,
+    "domain": "m12.vc",
+    "contacts": [
+      {"name": "Elena Sokolova", "role": "Partner", "email": "", "linkedin": "linkedin.com/in/elenasokolova"},
+      {"name": "James Ward", "role": "Principal", "email": "", "linkedin": "linkedin.com/in/jamesward"}
+    ]
+  },
+  {
+    "id": "gv",
+    "name": "GV",
+    "parent": "Alphabet",
+    "sector": "software",
+    "thesis": "Frontier tech across AI, enterprise software and bio.",
+    "size_band": ">$1B AUM",
+    "budget_autonomous": true,
+    "domain": "gv.com",
+    "contacts": [
+      {"name": "Hannah Berg", "role": "General Partner", "email": "", "linkedin": "linkedin.com/in/hannahberg"},
+      {"name": "Omar Said", "role": "Principal", "email": "", "linkedin": "linkedin.com/in/omarsaid"}
+    ]
+  },
+  {
+    "id": "wellington-access",
+    "name": "Wellington Access Ventures",
+    "parent": "Wellington Management",
+    "sector": "BFSI",
+    "thesis": "Late-stage fintech and asset-management technology.",
+    "size_band": "$500M-$1B AUM",
+    "budget_autonomous": false,
+    "domain": "wellington.com",
+    "contacts": [
+      {"name": "Grace Lin", "role": "Managing Director", "email": "", "linkedin": "linkedin.com/in/gracelin"}
+    ]
+  },
+  {
+    "id": "sanofi-ventures",
+    "name": "Sanofi Ventures",
+    "parent": "Sanofi",
+    "sector": "pharma",
+    "thesis": "Digital health, biotech platforms and drug-discovery AI.",
+    "size_band": "$100M-$500M AUM",
+    "budget_autonomous": true,
+    "domain": "sanofiventures.com",
+    "contacts": [
+      {"name": "Dr. Yuki Tanaka", "role": "Partner", "email": "", "linkedin": "linkedin.com/in/yukitanaka"},
+      {"name": "Paul Mercier", "role": "Investment Director", "email": "", "linkedin": "linkedin.com/in/paulmercier"}
+    ]
+  },
+  {
+    "id": "shell-ventures",
+    "name": "Shell Ventures",
+    "parent": "Shell",
+    "sector": "energy",
+    "thesis": "Energy transition, grid tech and industrial decarbonization.",
+    "size_band": "$500M-$1B AUM",
+    "budget_autonomous": true,
+    "domain": "shell.com",
+    "contacts": [
+      {"name": "Ingrid Bakker", "role": "VP Ventures", "email": "", "linkedin": "linkedin.com/in/ingridbakker"},
+      {"name": "Carlos Mendez", "role": "Investment Manager", "email": "", "linkedin": "linkedin.com/in/carlosmendez"}
+    ]
+  },
+  {
+    "id": "mmc-ventures",
+    "name": "MMC Ventures",
+    "parent": "MMC (independent)",
+    "sector": "software",
+    "thesis": "Early-stage enterprise AI across Europe.",
+    "size_band": "$100M-$500M AUM",
+    "budget_autonomous": false,
+    "domain": "mmc.vc",
+    "contacts": [
+      {"name": "Sophie Clarke", "role": "Partner", "email": "", "linkedin": "linkedin.com/in/sophieclarke"}
+    ]
+  }
+]

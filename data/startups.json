@@ -1,0 +1,36 @@
+[
+  {"name": "Nomia", "sector": "BFSI", "thesis_tags": ["payments", "embedded-finance"], "one_liner": "Embedded payments rails for B2B marketplaces."},
+  {"name": "Ledgerlink", "sector": "BFSI", "thesis_tags": ["risk", "compliance"], "one_liner": "Real-time transaction risk scoring for banks."},
+  {"name": "Kestrel Compliance", "sector": "BFSI", "thesis_tags": ["compliance", "regtech"], "one_liner": "Automated regulatory reporting for financial institutions."},
+  {"name": "PayVerde", "sector": "BFSI", "thesis_tags": ["payments", "embedded-finance"], "one_liner": "Cross-border payout infrastructure for fintechs."},
+  {"name": "Coverly", "sector": "BFSI", "thesis_tags": ["insurtech", "embedded-finance"], "one_liner": "API-first underwriting for embedded insurance."},
+  {"name": "Fraudlytics", "sector": "BFSI", "thesis_tags": ["risk", "fraud", "ai"], "one_liner": "ML fraud detection for card-not-present payments."},
+
+  {"name": "EdgeSilicon", "sector": "semiconductor", "thesis_tags": ["edge-ai", "inference"], "one_liner": "Low-power NPU IP for on-device inference."},
+  {"name": "PhotonEdge", "sector": "semiconductor", "thesis_tags": ["photonics", "datacenter"], "one_liner": "Silicon photonics interconnects for AI datacenters."},
+  {"name": "FabIQ", "sector": "semiconductor", "thesis_tags": ["eda", "design"], "one_liner": "AI-assisted chip floorplanning and verification."},
+  {"name": "NeuronFab", "sector": "semiconductor", "thesis_tags": ["edge-ai", "tinyml"], "one_liner": "Analog in-memory compute for TinyML."},
+  {"name": "WaferSense", "sector": "semiconductor", "thesis_tags": ["metrology"], "one_liner": "In-line defect metrology for advanced process nodes."},
+  {"name": "RiscForge", "sector": "semiconductor", "thesis_tags": ["risc-v", "design", "edge-ai"], "one_liner": "Configurable RISC-V cores for embedded AI."},
+
+  {"name": "MoleculeAI", "sector": "pharma", "thesis_tags": ["drug-discovery", "ai"], "one_liner": "Generative models for small-molecule lead optimization."},
+  {"name": "TrialGraph", "sector": "pharma", "thesis_tags": ["clinical", "digital-health"], "one_liner": "Patient matching for clinical-trial recruitment."},
+  {"name": "ProteoScope", "sector": "pharma", "thesis_tags": ["proteomics", "ai"], "one_liner": "High-throughput protein structure prediction."},
+  {"name": "CareLoop", "sector": "pharma", "thesis_tags": ["digital-health"], "one_liner": "Remote monitoring for chronic-disease cohorts."},
+  {"name": "BioForge Labs", "sector": "pharma", "thesis_tags": ["synthetic-biology"], "one_liner": "Automated strain engineering for biomanufacturing."},
+
+  {"name": "GridPulse", "sector": "energy", "thesis_tags": ["grid", "forecasting", "ai"], "one_liner": "AI load forecasting for distribution grids."},
+  {"name": "VoltStore", "sector": "energy", "thesis_tags": ["storage"], "one_liner": "Long-duration iron-air battery systems."},
+  {"name": "CarbonLedger", "sector": "energy", "thesis_tags": ["decarbonization", "mrv"], "one_liner": "Automated carbon MRV for industrial sites."},
+  {"name": "SolarMesh", "sector": "energy", "thesis_tags": ["solar", "distributed"], "one_liner": "Software for virtual power plants."},
+  {"name": "HeatShift", "sector": "energy", "thesis_tags": ["industrial", "decarbonization"], "one_liner": "Industrial heat electrification retrofits."},
+
+  {"name": "Flowdeck", "sector": "software", "thesis_tags": ["devtools", "ci-cd"], "one_liner": "Pipeline-as-code CI for polyglot monorepos."},
+  {"name": "Obsly", "sector": "software", "thesis_tags": ["observability", "ai-infra"], "one_liner": "LLM-native tracing and evaluation for AI apps."},
+  {"name": "Vectorly", "sector": "ai-infra", "thesis_tags": ["vector-db", "ai-infra"], "one_liner": "Managed vector search for RAG workloads."},
+  {"name": "Streamforge", "sector": "data-infra", "thesis_tags": ["streaming", "data-infra"], "one_liner": "Serverless stream processing for event data."},
+  {"name": "PromptGuard", "sector": "ai-infra", "thesis_tags": ["safety", "ai-infra"], "one_liner": "Guardrails and PII redaction for LLM pipelines."},
+  {"name": "Codemap", "sector": "devtools", "thesis_tags": ["devtools", "code-intel"], "one_liner": "Repo-wide code intelligence for large teams."},
+  {"name": "Metricstore", "sector": "data-infra", "thesis_tags": ["analytics", "data-infra"], "one_liner": "Columnar metrics warehouse for product analytics."},
+  {"name": "AgentBench", "sector": "ai-infra", "thesis_tags": ["eval", "ai-infra"], "one_liner": "Continuous evaluation harness for agentic systems."}
+]

@@ -1,0 +1,58 @@
+# =============================================================================
+# ICP (ALTERNATE MARKET) -- proof that the engine is ICP-agnostic.
+#
+# Same schema as icp.yaml, different market: developer-tools / AI-infra buyers
+# instead of CVC units. Run the SAME engine against it with no code change:
+#
+#     ICP_PATH=data/icp_alt.yaml python demo.py
+#
+# The same accounts get re-scored through this lens: software-sector funds rise,
+# BFSI/semiconductor/pharma/energy funds fall -- because the ICP, not the code,
+# defines the target. That reordering is the "swap the logo" thesis made tangible.
+# =============================================================================
+
+market: "Developer-tools & AI-infrastructure buyers"
+product: "Agentic GTM OS"
+description: >
+  Teams buying and building developer tooling, data infrastructure and AI
+  platform components.
+
+# --- Firmographic fit ------------------------------------------------------- #
+target_sectors:
+  - software
+  - devtools
+  - ai-infra
+  - data-infra
+  - saas
+
+preferred_size_bands:
+  - "$100M-$500M AUM"
+  - "$500M-$1B AUM"
+  - ">$1B AUM"
+
+budget_autonomous_preferred: true
+
+# --- Signal weights --------------------------------------------------------- #
+# Note the re-weighting: for dev-tools buyers, evaluating a competitor tool and
+# consuming technical content matter most; a "new fund" barely matters.
+signal_weights:
+  competitor_tool: 1.0
+  report_download: 0.9
+  portfolio_news: 0.6
+  new_hire: 0.6
+  new_fund: 0.3
+default_signal_weight: 0.4
+
+# --- Persona / messaging ---------------------------------------------------- #
+persona:
+  roles:
+    - "Head of Platform"
+    - "VP Engineering"
+    - "Principal Investor (software/AI-infra)"
+  pain: >
+    Fragmented tooling landscape; hard to track which infra startups matter to a
+    fast-moving AI stack before a competitor standardizes on them.
+
+value_prop: >
+  An agentic OS that maps the dev-tools/AI-infra landscape to a buyer's stack and
+  drafts precise, technical outreach.

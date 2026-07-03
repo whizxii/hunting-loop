@@ -1,0 +1,56 @@
+# =============================================================================
+# ICP: THE source of truth for the hunting loop.
+#
+# Every node reads this file. Change it (or point config.ICP_PATH at a different
+# one) and the whole engine re-targets a new market with ZERO code changes.
+# This file describes the CVC (Corporate Venture Capital) market the demo sells to.
+# See data/icp_alt.yaml for a second market proving the swap.
+# =============================================================================
+
+market: "Corporate Venture Capital (CVC) units"
+product: "CVC Agentic OS"
+description: >
+  Corporate venture arms that source, evaluate and support startup investments
+  aligned to a parent company's strategic thesis.
+
+# --- Firmographic fit ------------------------------------------------------- #
+# An account's `sector` must fall in here to earn sector-fit points.
+target_sectors:
+  - BFSI
+  - semiconductor
+  - pharma
+  - energy
+  - software
+
+# Larger, autonomous funds convert best -> these size bands earn size-fit points.
+preferred_size_bands:
+  - "$500M-$1B AUM"
+  - ">$1B AUM"
+
+# We prefer units that can deploy capital / buy tools without parent sign-off.
+budget_autonomous_preferred: true
+
+# --- Signal weights --------------------------------------------------------- #
+# Per-signal-type intent weight (0..1). Density scoring multiplies these by a
+# recency factor. Unlisted types fall back to `default_signal_weight`.
+signal_weights:
+  new_fund: 1.0        # fresh capital = active deployment window
+  competitor_tool: 0.85  # evaluating a rival = in-market now
+  report_download: 0.7   # consuming our category content = warm
+  new_hire: 0.6          # new mandate = future budget
+  portfolio_news: 0.5    # ecosystem activity = context
+default_signal_weight: 0.4
+
+# --- Persona / messaging ---------------------------------------------------- #
+persona:
+  roles:
+    - "Head of Ventures"
+    - "Managing Director"
+    - "Investment Principal"
+  pain: >
+    Small teams drowning in inbound decks and manual landscape research; slow to
+    map a sector, slow to spot the right startup before a competitor does.
+
+value_prop: >
+  An agentic OS that continuously maps each fund's thesis to the live startup
+  landscape, surfaces the highest-fit companies, and drafts the outreach.

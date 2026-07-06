@@ -88,7 +88,7 @@ class MockPersonalizer(Personalizer):
         opener = (
             f"Hi {first_name} — saw this on {account.name}: \"{trigger}\".\n"
             f"Moments like that are usually when \"{pain.lower() or 'the manual way'}\" starts to hurt — "
-            f"exactly the gap {product} closes.\n"
+            f"exactly the gap our {product} closes.\n"
             f"Worth 15 minutes this week to see if it maps to how {account.name} works in {account.sector}?"
         )
 

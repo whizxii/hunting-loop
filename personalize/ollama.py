@@ -10,7 +10,7 @@ needs no extra SDK. Model + host come from config.
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 import config
 from models import Account, Draft, Signal
@@ -25,14 +25,16 @@ class OllamaPersonalizer(Personalizer):
         self._host = config.OLLAMA_HOST.rstrip("/")
         self._model = config.OLLAMA_MODEL
 
-    def generate(self, account: Account, signals: List[Signal]) -> Draft:
+    def generate(
+        self, account: Account, signals: List[Signal], icp: Optional[dict] = None
+    ) -> Draft:
         import requests  # lazy import; only needed on this path
 
         resp = requests.post(
             f"{self._host}/api/generate",
             json={
                 "model": self._model,
-                "prompt": build_prompt(account, signals),
+                "prompt": build_prompt(account, signals, icp),
                 "stream": False,
                 "options": {"temperature": 0.4},
             },

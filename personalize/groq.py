@@ -11,7 +11,7 @@ deprecated model name never gets baked into the code.
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 import config
 from models import Account, Draft, Signal
@@ -31,10 +31,12 @@ class GroqPersonalizer(Personalizer):
         self._client = Groq(api_key=config.GROQ_API_KEY)
         self._model = config.GROQ_MODEL
 
-    def generate(self, account: Account, signals: List[Signal]) -> Draft:
+    def generate(
+        self, account: Account, signals: List[Signal], icp: Optional[dict] = None
+    ) -> Draft:
         resp = self._client.chat.completions.create(
             model=self._model,
-            messages=build_messages(account, signals),
+            messages=build_messages(account, signals, icp),
             temperature=0.4,
             max_tokens=600,
         )

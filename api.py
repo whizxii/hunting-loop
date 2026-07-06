@@ -111,12 +111,18 @@ def _replay(pipeline: Pipeline) -> None:
         pipeline.run(signal)
 
 
-def _personalize_and_gate(account: Any, signals: List[Signal]) -> Dict[str, Any]:
+def _personalize_and_gate(
+    account: Any, signals: List[Signal], icp: Optional[dict] = None
+) -> Dict[str, Any]:
     """Shared core: live-Groq draft (hard timeout + mock fallback) then gate.
 
     Used by both the original dashboard draft-expand and the newer hunt
     draft-expand so there is exactly one place that owns "try Groq, fall back
     to the mock template, then run the confidence gate."
+
+    `icp` (hunt flow only) carries the seller's context so the draft sells the
+    SELLER's product to this account instead of defaulting to the CVC-shaped
+    landscape framing; the dashboard passes None and is unchanged.
     """
     draft = None
     provider = "mock (fallback)"
@@ -124,14 +130,14 @@ def _personalize_and_gate(account: Any, signals: List[Signal]) -> Dict[str, Any]
         try:
             from personalize.groq import GroqPersonalizer
 
-            future = _executor.submit(GroqPersonalizer().generate, account, signals)
+            future = _executor.submit(GroqPersonalizer().generate, account, signals, icp)
             draft = future.result(timeout=GROQ_TIMEOUT_SECONDS)
             provider = f"groq:{config.GROQ_MODEL}"
         except Exception:
             draft = None
 
     if draft is None:
-        draft = MockPersonalizer().generate(account, signals)
+        draft = MockPersonalizer().generate(account, signals, icp)
         provider = "mock (fallback)"
 
     result = gate.evaluate(draft, account)
@@ -354,7 +360,7 @@ def _hunt_payload(pipeline: Pipeline, icp: dict, meta: Dict[str, Any]) -> Dict[s
 def _generate_hunt_draft(account_id: str, holder: HuntHolder) -> Dict[str, Any]:
     """Live-Groq draft-expand for the CURRENT hunt's universe (not the static
     dashboard one) -- same timeout+fallback+gate core, cached per hunt."""
-    pipeline, _, _ = holder.get()
+    pipeline, icp, meta = holder.get()
     if pipeline is None:
         raise HTTPException(status_code=409, detail="no hunt has run yet")
 
@@ -368,7 +374,10 @@ def _generate_hunt_draft(account_id: str, holder: HuntHolder) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"unknown account: {account_id}")
     signals = pipeline.store.signals_for_account(account_id)
 
-    payload = _personalize_and_gate(account, signals)
+    # Seller-aware drafting only for user-driven hunts; the static CVC preset
+    # keeps its original (and correct-for-CVC) landscape framing.
+    seller_icp = icp if icp and meta.get("icp_source") != "static" else None
+    payload = _personalize_and_gate(account, signals, seller_icp)
     holder.cache_draft(account_id, payload)
     return payload
 

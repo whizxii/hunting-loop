@@ -10,18 +10,25 @@ verify entity grounding.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Optional
 
 from models import Account, Draft, Signal
 
 
 class Personalizer(ABC):
-    """Produce a personalized Draft from an enriched account + its signals."""
+    """Produce a personalized Draft from an enriched account + its signals.
+
+    `icp` is optional seller context (product/value_prop/persona from the hunt
+    flow's parsed ICP): with it, adapters frame the payload from the seller's
+    point of view; without it (dashboard, demo.py, pipeline default) output is
+    unchanged from the original CVC-shaped template."""
 
     name: str = "base"
 
     @abstractmethod
-    def generate(self, account: Account, signals: List[Signal]) -> Draft:
+    def generate(
+        self, account: Account, signals: List[Signal], icp: Optional[dict] = None
+    ) -> Draft:
         raise NotImplementedError
 
 

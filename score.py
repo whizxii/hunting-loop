@@ -244,7 +244,17 @@ _FIT_BATCH_SYSTEM = (
     'match one of the provided ids), "fit": float 0.0-1.0, "rationale": str '
     "(one specific sentence referencing THAT account's own sector/thesis/"
     "signals -- not generic filler, and not identical across accounts)}]}. "
-    "Score every account provided, in any order."
+    "Score every account provided, in any order. "
+    "CRITICAL -- scores must DISCRIMINATE: you are ranking these accounts "
+    "against each other for a rep's limited attention, not grading them in "
+    "isolation. Use the full range: the strongest 1-2 accounts should land "
+    "0.80-0.95, solid-but-imperfect fits 0.50-0.75, and the weakest accounts "
+    "0.15-0.45 -- a board where every account scores the same is useless. "
+    "Judge against the ICP's preferred size bands and persona, not just sector. "
+    "For weak fits the rationale must say what is MISSING or wrong (off-band "
+    "size, tangential thesis, no buying authority), not soften it with praise. "
+    "Vary the sentence structure across rationales; do not start every one "
+    "with the account's name."
 )
 
 
@@ -290,9 +300,12 @@ def llm_fit_batch(
                     "signals": sig_text,
                 }
             )
+        persona = icp.get("persona") or {}
         user = (
             f"ICP MARKET: {icp.get('market')}\n"
             f"ICP DESCRIPTION: {icp.get('description')}\n"
+            f"SELLER PRODUCT: {icp.get('product', '')}\n"
+            f"BUYER PERSONA: {', '.join(persona.get('roles', []))} -- pain: {persona.get('pain', '')}\n"
             f"ICP TARGET SECTORS: {icp.get('target_sectors')}\n"
             f"ICP PREFERRED SIZE BANDS: {icp.get('preferred_size_bands')}\n\n"
             f"ACCOUNTS: {json.dumps(payload)}"

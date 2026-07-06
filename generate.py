@@ -274,10 +274,18 @@ _UNIVERSE_SYSTEM = (
     "Companies in `accounts` are the BUYERS being hunted (target the ICP's "
     "market). Companies in `startups` are OTHER products/vendors in the "
     "account's landscape that a landscape report could reference -- generate "
-    "12-16 of them spanning the ICP's target sectors. Every account's "
-    "size_band MUST be exactly one of the provided preferred_size_bands, and "
-    "every account's sector AND every startup's sector MUST be exactly one of "
-    "the provided target_sectors (do not invent new sector names). "
+    "12-16 of them spanning the ICP's target sectors. Every account's sector "
+    "AND every startup's sector MUST be exactly one of the provided "
+    "target_sectors (do not invent new sector names). "
+    "CRITICAL -- the accounts must span a realistic FIT SPECTRUM, like a real "
+    "prospect list would: roughly half should be strong fits (preferred size "
+    "band, thesis squarely about the seller's problem space), a few partial "
+    "fits (size_band outside the preferred bands -- pick from the full "
+    "size-band list provided -- or a thesis only adjacent to the problem), and "
+    "1-2 weak fits (plausibly in the market but with a thesis about a "
+    "different priority, or budget_autonomous=false where the ICP prefers "
+    "autonomous buyers). Real prospect lists are not uniformly perfect; "
+    "uniform accounts make the demo's scoring useless. "
     "All companies must be clearly fictional (do not use real company names) "
     "unless the user explicitly supplied real names to use verbatim."
 )
@@ -347,6 +355,7 @@ def generate_universe(
         f"SELLER DESCRIPTION: {icp.get('description')}\n"
         f"TARGET SECTORS: {icp.get('target_sectors')}\n"
         f"PREFERRED SIZE BANDS: {icp.get('preferred_size_bands')}\n"
+        f"FULL SIZE-BAND LIST (partial/weak fits may use any of these): {GENERIC_SIZE_BANDS}\n"
         f"{count_instruction}"
     )
     raw = _call_json(client, _UNIVERSE_SYSTEM, user, max_tokens=2400)
@@ -388,7 +397,13 @@ def generate_universe(
             parent=name,
             sector=_snap_sector(gen.sector, idx),
             thesis=gen.thesis or icp.get("description", "")[:200],
-            size_band=gen.size_band if gen.size_band in bands else bands[0],
+            # Accept any known band (not just preferred ones): off-band accounts
+            # are the deliberate partial/weak fits that give scoring something
+            # to actually discriminate on. Unknown strings still snap to a
+            # preferred band so icp_fit_score never sees an unscoreable value.
+            size_band=gen.size_band
+            if (gen.size_band in bands or gen.size_band in GENERIC_SIZE_BANDS)
+            else bands[0],
             budget_autonomous=gen.budget_autonomous,
             domain=gen.domain or f"{acc_id}.com",
             contacts=[

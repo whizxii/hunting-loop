@@ -1,27 +1,38 @@
-"""Dashboard-facing REST layer -- additive and isolated from signals/webhook.py.
+"""REST layer -- additive and isolated from signals/webhook.py.
 
-Runs its own Store/Pipeline (wired in main.py) so the dashboard's replay/reset
-actions never touch state a real POST /signal caller relies on. Four endpoints:
+Two independent, isolated API surfaces live here, each wired in main.py with
+its own holder so none of them share state:
 
-    GET  /api/state             current dashboard state (icp, trace, leads, metrics)
-    POST /api/demo/run          replay sample signals, optionally under a different ICP
+  Dashboard (original, CVC-only, kept as-is):
+    GET  /api/state              current dashboard state (icp, trace, leads, metrics)
+    POST /api/demo/run           replay sample signals, optionally under a different ICP
     GET  /api/draft/{account_id} a LIVE Groq-generated draft for that account (cached)
-    POST /api/gate/self-test    the adversarial hallucination-catch demo
+    POST /api/gate/self-test     the adversarial hallucination-catch demo
 
-The dashboard's own pipeline is deterministic (mock enrich+personalize) so "Run
-Demo" and the market switch feel instant and reliable. Only the draft-expand
-endpoint touches Groq -- and even then, on failure/timeout it falls back to the
-same mock template so a draft view is never empty or broken.
+  Hunt (user-driven -- typed ICP / preset / pasted companies / signal toggles):
+    GET  /api/hunt/options       presets + signal-type vocabulary for the setup UI
+    POST /api/hunt                run a hunt, return the full board
+    POST /api/hunt/stream         same hunt, streamed as newline-delimited JSON
+                                   trace events + a final board event
+    GET  /api/hunt/draft/{id}    a LIVE Groq draft for an account in the CURRENT hunt
+
+Both pipelines are deterministic (mock enrich, formula OR batched-LLM score,
+mock personalize) so replaying/hunting itself is instant and reliable. Only
+the draft-expand endpoints touch Groq -- and even then, on failure/timeout
+they fall back to the same mock template so a draft view is never empty or
+broken.
 """
 
 from __future__ import annotations
 
+import json
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 import config
@@ -275,6 +286,17 @@ def _run_hunt(
     signals through it. The static "cvc" default skips the batched LLM-fit
     call (use_llm_scoring=False) so the landing view stays Groq-call-free and
     instant; every other hunt gets the LLM-reasoned fit + rationale lens."""
+    pipeline = _build_hunt_pipeline(icp, accounts, startups, signals, use_llm_scoring)
+    for sig in signals:
+        pipeline.run(sig)
+    return pipeline.store, pipeline
+
+
+def _build_hunt_pipeline(
+    icp: dict, accounts: Dict[str, Account], startups: List[Startup], signals: List[Signal], use_llm_scoring: bool
+) -> Pipeline:
+    """Assemble (but do not run) a fresh isolated Pipeline for one hunt --
+    shared by the non-streamed and streamed /api/hunt paths."""
     store = Store(":memory:")
     enricher = MockEnricher(accounts=accounts, startups=startups)
 
@@ -292,7 +314,7 @@ def _run_hunt(
         def scorer(account, sigs, icp_):
             return score_lead_with_rationale(account, sigs, icp_, use_llm=False)
 
-    pipeline = Pipeline(
+    return Pipeline(
         store=store,
         enricher=enricher,
         personalizer=MockPersonalizer(),
@@ -300,9 +322,6 @@ def _run_hunt(
         icp=icp,
         score_fn=scorer,
     )
-    for sig in signals:
-        pipeline.run(sig)
-    return store, pipeline
 
 
 def _hunt_payload(pipeline: Pipeline, icp: dict, meta: Dict[str, Any]) -> Dict[str, Any]:
@@ -371,6 +390,34 @@ def prewarm_hunt_top_leads(holder: HuntHolder, n: int = 2) -> None:
     threading.Thread(target=_run, daemon=True, name="hunt-prewarm").start()
 
 
+def _stream_hunt_events(
+    icp: dict,
+    accounts: Dict[str, Account],
+    startups: List[Startup],
+    signals: List[Signal],
+    use_llm_scoring: bool,
+    meta: Dict[str, Any],
+    holder: HuntHolder,
+) -> Iterator[str]:
+    """Newline-delimited JSON events for the live hunt visualization.
+
+    Yields one `{"type": "trace", "trace": ...}` per signal as the pipeline
+    actually processes it (real progress, not a client-side stagger fake),
+    then a final `{"type": "done", "payload": ...}` with the full board. Runs
+    the exact same Pipeline/scoring as the non-streamed path -- this is a
+    presentation-layer difference only.
+    """
+    pipeline = _build_hunt_pipeline(icp, accounts, startups, signals, use_llm_scoring)
+    for sig in signals:
+        trace = pipeline.run(sig)
+        yield json.dumps({"type": "trace", "trace": trace}) + "\n"
+
+    with holder.lock:
+        holder.set(pipeline, icp, meta)
+    prewarm_hunt_top_leads(holder)
+    yield json.dumps({"type": "done", "payload": _hunt_payload(pipeline, icp, meta)}) + "\n"
+
+
 def mount_hunt_api(app: FastAPI, holder: HuntHolder) -> None:
     @app.get("/api/hunt/options")
     def hunt_options() -> dict:
@@ -390,6 +437,15 @@ def mount_hunt_api(app: FastAPI, holder: HuntHolder) -> None:
             holder.set(pipeline, icp, meta)
         prewarm_hunt_top_leads(holder)
         return _hunt_payload(pipeline, icp, meta)
+
+    @app.post("/api/hunt/stream")
+    def run_hunt_stream(body: HuntRequest) -> StreamingResponse:
+        icp, accounts, startups, signals, meta = _resolve_hunt_inputs(body)
+        use_llm_scoring = meta["universe_source"] != "static"
+        return StreamingResponse(
+            _stream_hunt_events(icp, accounts, startups, signals, use_llm_scoring, meta, holder),
+            media_type="application/x-ndjson",
+        )
 
     @app.get("/api/hunt/draft/{account_id}")
     def get_hunt_draft(account_id: str) -> dict:

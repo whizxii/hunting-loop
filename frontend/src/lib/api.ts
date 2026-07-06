@@ -147,6 +147,57 @@ export function runHunt(body: HuntRequestBody): Promise<HuntState> {
   })
 }
 
+type HuntStreamEvent =
+  | { type: 'trace'; trace: TraceEntry }
+  | { type: 'done'; payload: HuntState }
+
+/**
+ * Consumes the newline-delimited-JSON hunt stream, calling onTrace for each
+ * signal as the backend actually processes it (real progress, not a fake
+ * client-side stagger) and resolving with the final board. Any structural
+ * failure (unsupported streaming, network hiccup, malformed line) rejects --
+ * callers should fall back to the plain runHunt() so a hunt never stalls.
+ */
+export async function runHuntStream(
+  body: HuntRequestBody,
+  onTrace: (trace: TraceEntry) => void,
+): Promise<HuntState> {
+  const res = await fetch(`${API_URL}/api/hunt/stream`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok || !res.body) {
+    throw new Error(`hunt stream failed: HTTP ${res.status}`)
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finalState: HuntState | null = null
+
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+
+    let newlineIndex = buffer.indexOf('\n')
+    while (newlineIndex !== -1) {
+      const line = buffer.slice(0, newlineIndex).trim()
+      buffer = buffer.slice(newlineIndex + 1)
+      if (line) {
+        const event = JSON.parse(line) as HuntStreamEvent
+        if (event.type === 'trace') onTrace(event.trace)
+        else finalState = event.payload
+      }
+      newlineIndex = buffer.indexOf('\n')
+    }
+  }
+
+  if (!finalState) throw new Error('hunt stream ended without a final board')
+  return finalState
+}
+
 export function getHuntDraft(accountId: string): Promise<DraftResult> {
   return request<DraftResult>(`/api/hunt/draft/${encodeURIComponent(accountId)}`)
 }

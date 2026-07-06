@@ -4,15 +4,18 @@ import Reveal from './components/primitives/Reveal'
 import ControlTower from './components/ControlTower'
 import GateSelfTest from './components/GateSelfTest'
 import Header from './components/Header'
+import HuntRun from './components/HuntRun'
 import LeadsTable from './components/LeadsTable'
 import SetupPanel from './components/SetupPanel'
 import TraceFeed from './components/TraceFeed'
 import {
   getHuntOptions,
   runHunt,
+  runHuntStream,
   type HuntOptions,
   type HuntRequestBody,
   type HuntState,
+  type TraceEntry,
 } from './lib/api'
 
 const LEGEND = [
@@ -27,6 +30,7 @@ function App() {
   const [activePreset, setActivePreset] = useState<string | null>('cvc')
   const [error, setError] = useState<string | null>(null)
   const [isHunting, setIsHunting] = useState(false)
+  const [liveTraces, setLiveTraces] = useState<TraceEntry[]>([])
 
   useEffect(() => {
     getHuntOptions()
@@ -42,8 +46,15 @@ function App() {
     setIsHunting(true)
     setError(null)
     setActivePreset(body.preset ?? null)
-    runHunt(body)
+    setLiveTraces([])
+
+    runHuntStream(body, (trace) => setLiveTraces((prev) => [...prev, trace]))
       .then(setState)
+      .catch(() => {
+        // Streaming unsupported or interrupted -- the hunt itself still
+        // completes via the plain, non-streamed endpoint. Never stalls.
+        return runHunt(body).then(setState)
+      })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to hunt'))
       .finally(() => setIsHunting(false))
   }
@@ -67,7 +78,20 @@ function App() {
           </div>
         )}
 
-        {state && (
+        {isHunting && (
+          <>
+            <Reveal viewport={false}>
+              <HuntRun count={liveTraces.length} />
+            </Reveal>
+            {liveTraces.length > 0 && (
+              <Reveal viewport={false} delay={0.06}>
+                <TraceFeed traces={liveTraces} />
+              </Reveal>
+            )}
+          </>
+        )}
+
+        {!isHunting && state && (
           <>
             <Reveal viewport={false}>
               <ControlTower metrics={state.metrics} />

@@ -1,0 +1,139 @@
+[
+  {
+    "id": "meridian-bank",
+    "name": "Meridian Bank",
+    "parent": "Meridian Financial Group",
+    "sector": "BFSI",
+    "thesis": "Modernizing core banking and launching embedded financial products faster.",
+    "size_band": "Enterprise (>$500M rev)",
+    "budget_autonomous": true,
+    "domain": "meridianbank.com",
+    "contacts": [
+      {"name": "Alicia Moreno", "role": "VP Digital Banking", "email": "", "linkedin": "linkedin.com/in/aliciamoreno"},
+      {"name": "Derek Voss", "role": "Head of Platform Engineering", "email": "", "linkedin": "linkedin.com/in/derekvoss"}
+    ]
+  },
+  {
+    "id": "northwind-semi",
+    "name": "Northwind Semiconductor",
+    "parent": "Northwind Group",
+    "sector": "semiconductor",
+    "thesis": "Scaling edge-AI chip design while shortening verification cycles.",
+    "size_band": "Mid-Market ($100M-$500M rev)",
+    "budget_autonomous": true,
+    "domain": "northwindsemi.com",
+    "contacts": [
+      {"name": "Priya Ramaswamy", "role": "Director of Silicon Engineering", "email": "", "linkedin": "linkedin.com/in/priyaramaswamy"},
+      {"name": "Owen Baptiste", "role": "VP Product", "email": "", "linkedin": "linkedin.com/in/owenbaptiste"}
+    ]
+  },
+  {
+    "id": "aurora-biotech",
+    "name": "Aurora Biotech",
+    "parent": "Aurora Biotech",
+    "sector": "pharma",
+    "thesis": "Accelerating drug-discovery timelines with AI-assisted research tooling.",
+    "size_band": "Growth ($10M-$100M rev)",
+    "budget_autonomous": true,
+    "domain": "aurorabiotech.com",
+    "contacts": [
+      {"name": "Dr. Nadia Fischer", "role": "Head of Computational Biology", "email": "", "linkedin": "linkedin.com/in/nadiafischer"},
+      {"name": "Marcus Whitfield", "role": "VP R&D Operations", "email": "", "linkedin": "linkedin.com/in/marcuswhitfield"}
+    ]
+  },
+  {
+    "id": "helios-grid",
+    "name": "Helios Grid",
+    "parent": "Helios Energy",
+    "sector": "energy",
+    "thesis": "Balancing distributed grid load as renewable capacity scales fast.",
+    "size_band": "Mid-Market ($100M-$500M rev)",
+    "budget_autonomous": true,
+    "domain": "heliosgrid.com",
+    "contacts": [
+      {"name": "Renata Kessler", "role": "VP Grid Operations", "email": "", "linkedin": "linkedin.com/in/renatakessler"},
+      {"name": "Tobias Lund", "role": "Director of Engineering", "email": "", "linkedin": "linkedin.com/in/tobiaslund"}
+    ]
+  },
+  {
+    "id": "cascade-software",
+    "name": "Cascade Software",
+    "parent": "Cascade Software",
+    "sector": "software",
+    "thesis": "Consolidating a fragmented internal-tooling stack into one platform.",
+    "size_band": "Enterprise (>$500M rev)",
+    "budget_autonomous": true,
+    "domain": "cascadesoftware.com",
+    "contacts": [
+      {"name": "Jordan Blake", "role": "VP Engineering", "email": "", "linkedin": "linkedin.com/in/jordanblake"},
+      {"name": "Mei Chen", "role": "Head of Platform", "email": "", "linkedin": "linkedin.com/in/meichen"}
+    ]
+  },
+  {
+    "id": "vertex-ai-labs",
+    "name": "Vertex AI Labs",
+    "parent": "Vertex AI Labs",
+    "sector": "ai-infra",
+    "thesis": "Shipping LLM-powered features while keeping eval and monitoring under control.",
+    "size_band": "Growth ($10M-$100M rev)",
+    "budget_autonomous": true,
+    "domain": "vertexailabs.com",
+    "contacts": [
+      {"name": "Sam Okafor", "role": "Head of AI Platform", "email": "", "linkedin": "linkedin.com/in/samokafor"},
+      {"name": "Lena Petrov", "role": "VP Engineering", "email": "", "linkedin": "linkedin.com/in/lenapetrov"}
+    ]
+  },
+  {
+    "id": "ridgeline-devops",
+    "name": "Ridgeline DevOps",
+    "parent": "Ridgeline DevOps",
+    "sector": "devtools",
+    "thesis": "Standardizing CI/CD and observability across a fast-growing eng org.",
+    "size_band": "Growth ($10M-$100M rev)",
+    "budget_autonomous": false,
+    "domain": "ridgelinedevops.com",
+    "contacts": [
+      {"name": "Casey Nolan", "role": "Director of Platform Engineering", "email": "", "linkedin": "linkedin.com/in/caseynolan"}
+    ]
+  },
+  {
+    "id": "fathom-data",
+    "name": "Fathom Data",
+    "parent": "Fathom Data",
+    "sector": "data-infra",
+    "thesis": "Untangling a sprawling data pipeline as the analytics team scales.",
+    "size_band": "Mid-Market ($100M-$500M rev)",
+    "budget_autonomous": true,
+    "domain": "fathomdata.com",
+    "contacts": [
+      {"name": "Isabel Cruz", "role": "VP Data Platform", "email": "", "linkedin": "linkedin.com/in/isabelcruz"},
+      {"name": "Theo Marsh", "role": "Head of Analytics Engineering", "email": "", "linkedin": "linkedin.com/in/theomarsh"}
+    ]
+  },
+  {
+    "id": "solstice-retail",
+    "name": "Solstice Retail",
+    "parent": "Solstice Retail Group",
+    "sector": "saas",
+    "thesis": "Replacing brittle homegrown tooling with a proper SaaS commerce stack.",
+    "size_band": "Enterprise (>$500M rev)",
+    "budget_autonomous": false,
+    "domain": "solsticeretail.com",
+    "contacts": [
+      {"name": "Grace Palermo", "role": "VP Digital Commerce", "email": "", "linkedin": "linkedin.com/in/gracepalermo"}
+    ]
+  },
+  {
+    "id": "ironclad-manufacturing",
+    "name": "Ironclad Manufacturing",
+    "parent": "Ironclad Industrial",
+    "sector": "energy",
+    "thesis": "Cutting downtime with predictive maintenance across plant floors.",
+    "size_band": "Mid-Market ($100M-$500M rev)",
+    "budget_autonomous": true,
+    "domain": "ironcladmfg.com",
+    "contacts": [
+      {"name": "Walter Diallo", "role": "VP Plant Operations", "email": "", "linkedin": "linkedin.com/in/walterdiallo"}
+    ]
+  }
+]

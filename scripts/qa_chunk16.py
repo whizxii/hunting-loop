@@ -43,6 +43,7 @@ def main() -> int:
         "icp_source": "static",
         "universe_source": "static",
         "signals_source": "static",
+        "news_used": [],
     }
     top = static_payload["leads"][0]
     assert top["account_name"] == "Barclays Ventures" and top["score"] == 100, top

@@ -171,9 +171,24 @@ class Store:
     def all_leads(self) -> List[Dict[str, Any]]:
         with self._lock:
             rows = self.conn.execute(
-                "SELECT account_id, score, tier, fit, density FROM leads ORDER BY score DESC"
+                "SELECT account_id, score, tier, fit, density, payload "
+                "FROM leads ORDER BY score DESC"
             ).fetchall()
-            return [dict(r) for r in rows]
+            out = []
+            for r in rows:
+                payload = json.loads(r["payload"])
+                out.append(
+                    {
+                        "account_id": r["account_id"],
+                        "score": r["score"],
+                        "tier": r["tier"],
+                        "fit": r["fit"],
+                        "density": r["density"],
+                        "rationale": payload.get("rationale"),
+                        "fit_source": payload.get("fit_source", "formula"),
+                    }
+                )
+            return out
 
     # --- drafts ------------------------------------------------------------ #
     def save_draft(self, draft: Draft) -> None:

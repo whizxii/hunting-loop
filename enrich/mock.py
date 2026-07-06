@@ -11,7 +11,7 @@ trace is identical every run.
 
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from enrich.base import Enricher
 from loaders import load_accounts, load_startups
@@ -67,11 +67,25 @@ def _relevant_startups(account: Account, universe: List[Startup]) -> List[Startu
 
 
 class MockEnricher(Enricher):
-    """Offline enricher backed by the local datasets."""
+    """Offline enricher backed by a company universe.
 
-    def __init__(self) -> None:
-        self._accounts = load_accounts()
-        self._startups = load_startups()
+    Defaults to the local curated datasets (accounts.json/startups.json) for
+    backward compatibility with the demo/tests; the hunt flow instead injects
+    a generated universe (generate.build_market) so the same enrichment logic
+    (email guessing, sector/thesis matching) works for any user-typed ICP.
+    """
+
+    def __init__(
+        self,
+        accounts: Optional[Dict[str, Account]] = None,
+        startups: Optional[List[Startup]] = None,
+    ) -> None:
+        self._accounts = accounts if accounts is not None else load_accounts()
+        self._startups = startups if startups is not None else load_startups()
+
+    @property
+    def accounts(self) -> Dict[str, Account]:
+        return self._accounts
 
     def enrich(self, account_id: str) -> Account:
         if account_id not in self._accounts:

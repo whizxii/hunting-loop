@@ -97,6 +97,8 @@ class Lead(_Frozen):
     fit: float
     density: float
     signals: List[Signal] = Field(default_factory=list)
+    rationale: Optional[str] = None
+    fit_source: str = "formula"  # "formula" | "llm" | "llm (fallback)"
 
 
 class Draft(_Frozen):

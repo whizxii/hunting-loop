@@ -13,15 +13,17 @@ a mock for a production provider changes nothing here.
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Callable, Dict, List
 
 import gate
 from dispatch.base import Dispatcher
 from enrich.base import Enricher
-from models import Signal
+from models import Account, Lead, Signal
 from personalize.base import Personalizer
 from score import score_lead
 from store import Store
+
+ScoreFn = Callable[[Account, List[Signal], dict], Lead]
 
 
 class Pipeline:
@@ -32,12 +34,17 @@ class Pipeline:
         personalizer: Personalizer,
         dispatcher: Dispatcher,
         icp: dict,
+        score_fn: ScoreFn = score_lead,
     ) -> None:
         self.store = store
         self.enricher = enricher
         self.personalizer = personalizer
         self.dispatcher = dispatcher
         self.icp = icp
+        # Injectable so /api/hunt can swap in the LLM-reasoned scorer
+        # (score.blend_lead + a precomputed fit map) without touching this
+        # orchestration; the demo and dashboard keep the pure formula default.
+        self.score_fn = score_fn
 
     def run(self, signal: Signal) -> Dict[str, Any]:
         ts = signal.ts.isoformat()
@@ -61,7 +68,7 @@ class Pipeline:
         all_signals = self.store.signals_for_account(signal.account_id)
 
         # 3) Score against the ICP (uses the account's full signal history).
-        lead = score_lead(account, all_signals, self.icp)
+        lead = self.score_fn(account, all_signals, self.icp)
         self.store.save_lead(lead)
 
         # 4) Personalize.

@@ -18,7 +18,14 @@ from __future__ import annotations
 from fastapi.middleware.cors import CORSMiddleware
 
 import config
-from api import PipelineHolder, build_dashboard_pipeline, mount_dashboard_api, prewarm_top_leads
+from api import (
+    HuntHolder,
+    PipelineHolder,
+    build_dashboard_pipeline,
+    mount_dashboard_api,
+    mount_hunt_api,
+    prewarm_top_leads,
+)
 from engine import build_pipeline
 from loaders import load_signals
 from signals.pollers import RSSPoller
@@ -47,6 +54,13 @@ for _signal in load_signals():
 _holder = PipelineHolder(_dashboard_pipeline, "cvc")
 mount_dashboard_api(app, _holder)
 prewarm_top_leads(_holder)
+
+# --- hunt layer (additive, isolated state) ---------------------------------- #
+# User-driven flow: typed ICP / preset / pasted companies -> a generated (or
+# static-cvc) market, scored + run through the same Pipeline. Its own holder,
+# so it never touches the dashboard's or the webhook's state.
+_hunt_holder = HuntHolder()
+mount_hunt_api(app, _hunt_holder)
 
 
 def start_scheduler() -> "object":

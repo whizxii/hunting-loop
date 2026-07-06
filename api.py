@@ -17,6 +17,7 @@ same mock template so a draft view is never empty or broken.
 from __future__ import annotations
 
 import threading
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -25,12 +26,16 @@ from pydantic import BaseModel
 
 import config
 import gate
+import generate
 import metrics
 from dispatch.log_only import LogOnlyDispatcher
 from enrich.mock import MockEnricher
-from loaders import load_accounts, load_icp, load_signals
+from loaders import load_accounts, load_icp, load_signals, load_startups
+from models import Account, Draft, GateResult, Signal, Startup
 from personalize.mock import MockPersonalizer
 from pipeline import Pipeline
+from presets import PRESETS, get_preset, list_presets
+from score import blend_lead, llm_fit_batch, score_lead_with_rationale
 from store import Store
 
 GROQ_TIMEOUT_SECONDS = 10
@@ -95,6 +100,41 @@ def _replay(pipeline: Pipeline) -> None:
         pipeline.run(signal)
 
 
+def _personalize_and_gate(account: Any, signals: List[Signal]) -> Dict[str, Any]:
+    """Shared core: live-Groq draft (hard timeout + mock fallback) then gate.
+
+    Used by both the original dashboard draft-expand and the newer hunt
+    draft-expand so there is exactly one place that owns "try Groq, fall back
+    to the mock template, then run the confidence gate."
+    """
+    draft = None
+    provider = "mock (fallback)"
+    if config.GROQ_API_KEY:
+        try:
+            from personalize.groq import GroqPersonalizer
+
+            future = _executor.submit(GroqPersonalizer().generate, account, signals)
+            draft = future.result(timeout=GROQ_TIMEOUT_SECONDS)
+            provider = f"groq:{config.GROQ_MODEL}"
+        except Exception:
+            draft = None
+
+    if draft is None:
+        draft = MockPersonalizer().generate(account, signals)
+        provider = "mock (fallback)"
+
+    result = gate.evaluate(draft, account)
+    return {
+        "account_id": account.id,
+        "opener": draft.opener,
+        "report": draft.landscape_report,
+        "confidence": result.confidence,
+        "decision": "dispatched" if result.passed else "review",
+        "reasons": result.reasons,
+        "provider": provider,
+    }
+
+
 # --- live-Groq draft cache, keyed by (account_id, icp_id) ------------------ #
 _draft_cache: Dict[Tuple[str, str], Dict[str, Any]] = {}
 _draft_cache_lock = threading.Lock()
@@ -116,32 +156,7 @@ def _generate_live_draft(account_id: str, icp_id: str, store: Store) -> Dict[str
         raise HTTPException(status_code=404, detail=f"unknown account: {account_id}")
     signals = store.signals_for_account(account_id)
 
-    draft = None
-    provider = "mock (fallback)"
-    if config.GROQ_API_KEY:
-        try:
-            from personalize.groq import GroqPersonalizer
-
-            future = _executor.submit(GroqPersonalizer().generate, account, signals)
-            draft = future.result(timeout=GROQ_TIMEOUT_SECONDS)
-            provider = f"groq:{config.GROQ_MODEL}"
-        except Exception:
-            draft = None
-
-    if draft is None:
-        draft = MockPersonalizer().generate(account, signals)
-        provider = "mock (fallback)"
-
-    result = gate.evaluate(draft, account)
-    payload = {
-        "account_id": account_id,
-        "opener": draft.opener,
-        "report": draft.landscape_report,
-        "confidence": result.confidence,
-        "decision": "dispatched" if result.passed else "review",
-        "reasons": result.reasons,
-        "provider": provider,
-    }
+    payload = _personalize_and_gate(account, signals)
     with _draft_cache_lock:
         _draft_cache[cache_key] = payload
     return payload
@@ -161,6 +176,224 @@ def prewarm_top_leads(holder: PipelineHolder, n: int = 2) -> None:
                 pass  # best-effort -- the on-demand path still has its own fallback
 
     threading.Thread(target=_run, daemon=True, name="prewarm").start()
+
+
+# --------------------------------------------------------------------------- #
+# /api/hunt -- the user-driven flow: typed ICP / preset / pasted companies /
+# signal-type toggles -> a fresh generated (or static-cvc) market, scored with
+# an LLM-reasoned fit + rationale, run through the same Pipeline. Additive and
+# isolated from the dashboard's own holder/routes above.
+# --------------------------------------------------------------------------- #
+class HuntRequest(BaseModel):
+    icp_text: Optional[str] = None
+    preset: Optional[str] = None
+    companies: Optional[List[str]] = None
+    signal_types: Optional[List[str]] = None
+
+
+class HuntHolder:
+    """Mutable box around the single 'current hunt' -- its pipeline, resolved
+    ICP dict, and generation metadata -- plus a draft cache that is wiped
+    every time a new hunt runs (accounts/ids are only meaningful within the
+    hunt that produced them, so nothing should leak across hunts)."""
+
+    def __init__(self) -> None:
+        self._pipeline: Optional[Pipeline] = None
+        self._icp: Optional[dict] = None
+        self._meta: Dict[str, Any] = {}
+        self._draft_cache: Dict[str, Dict[str, Any]] = {}
+        self._lock = threading.Lock()
+        self._draft_cache_lock = threading.Lock()
+
+    def set(self, pipeline: Pipeline, icp: dict, meta: Dict[str, Any]) -> None:
+        self._pipeline = pipeline
+        self._icp = icp
+        self._meta = meta
+        with self._draft_cache_lock:
+            self._draft_cache = {}
+
+    def get(self) -> Tuple[Optional[Pipeline], Optional[dict], Dict[str, Any]]:
+        return self._pipeline, self._icp, self._meta
+
+    def get_cached_draft(self, account_id: str) -> Optional[Dict[str, Any]]:
+        with self._draft_cache_lock:
+            return self._draft_cache.get(account_id)
+
+    def cache_draft(self, account_id: str, payload: Dict[str, Any]) -> None:
+        with self._draft_cache_lock:
+            self._draft_cache[account_id] = payload
+
+    @property
+    def lock(self) -> threading.Lock:
+        return self._lock
+
+
+def _resolve_hunt_inputs(
+    body: HuntRequest,
+) -> Tuple[dict, Dict[str, Account], List[Startup], List[Signal], Dict[str, Any]]:
+    """Turn a hunt request into (icp, accounts, startups, signals, meta).
+
+    The bare "cvc" preset with no overrides needs zero Groq calls -- it's the
+    instant, always-reliable default the app lands on already hunted. Any
+    customization (typed ICP, a non-cvc preset, pasted companies, or signal
+    toggles) routes through generate.build_market, which has its own
+    validated-fallback safety net.
+    """
+    preset_id = body.preset if body.preset in PRESETS else None
+    companies = [c.strip() for c in (body.companies or []) if c.strip()] or None
+    signal_types = [t for t in (body.signal_types or []) if t in generate.CANONICAL_SIGNAL_TYPES] or None
+    icp_text = (body.icp_text or "").strip() or None
+
+    use_static = preset_id == "cvc" and not icp_text and not companies and not signal_types
+    if use_static:
+        icp = dict(load_icp(path=ICP_FILES["cvc"]), icp_source="static")
+        meta = {"icp_source": "static", "universe_source": "static", "signals_source": "static"}
+        return icp, load_accounts(), load_startups(), load_signals(), meta
+
+    if icp_text:
+        icp = generate.parse_icp(icp_text)
+    elif preset_id and preset_id != "cvc":
+        icp = generate.parse_icp(get_preset(preset_id)["icp_text"])
+    elif preset_id == "cvc":
+        icp = dict(load_icp(path=ICP_FILES["cvc"]), icp_source="static")
+    else:
+        icp = generate.parse_icp("")
+
+    market = generate.build_market(icp, seed_companies=companies, allowed_types=signal_types)
+    meta = {
+        "icp_source": icp.get("icp_source", "llm"),
+        "universe_source": market["universe_source"],
+        "signals_source": market["signals_source"],
+    }
+    return icp, market["accounts"], market["startups"], market["signals"], meta
+
+
+def _run_hunt(
+    icp: dict, accounts: Dict[str, Account], startups: List[Startup], signals: List[Signal], use_llm_scoring: bool
+) -> Tuple[Store, Pipeline]:
+    """Assemble a fresh isolated Store+Pipeline for one hunt and replay its
+    signals through it. The static "cvc" default skips the batched LLM-fit
+    call (use_llm_scoring=False) so the landing view stays Groq-call-free and
+    instant; every other hunt gets the LLM-reasoned fit + rationale lens."""
+    store = Store(":memory:")
+    enricher = MockEnricher(accounts=accounts, startups=startups)
+
+    if use_llm_scoring:
+        signals_by_account: Dict[str, List[Signal]] = defaultdict(list)
+        for sig in signals:
+            signals_by_account[sig.account_id].append(sig)
+        fit_map = llm_fit_batch(accounts, signals_by_account, icp)
+
+        def scorer(account, sigs, icp_):
+            fit, rationale, fit_source = fit_map[account.id]
+            return blend_lead(account, sigs, icp_, fit, rationale, fit_source)
+    else:
+
+        def scorer(account, sigs, icp_):
+            return score_lead_with_rationale(account, sigs, icp_, use_llm=False)
+
+    pipeline = Pipeline(
+        store=store,
+        enricher=enricher,
+        personalizer=MockPersonalizer(),
+        dispatcher=LogOnlyDispatcher(store),
+        icp=icp,
+        score_fn=scorer,
+    )
+    for sig in signals:
+        pipeline.run(sig)
+    return store, pipeline
+
+
+def _hunt_payload(pipeline: Pipeline, icp: dict, meta: Dict[str, Any]) -> Dict[str, Any]:
+    accounts = pipeline.enricher.accounts
+    leads = []
+    for lead in pipeline.store.all_leads():
+        acc = accounts.get(lead["account_id"])
+        leads.append(
+            {
+                **lead,
+                "account_name": acc.name if acc else lead["account_id"],
+                "sector": acc.sector if acc else "",
+            }
+        )
+    return {
+        "icp": {
+            "market": icp.get("market"),
+            "product": icp.get("product"),
+            "description": icp.get("description"),
+            "target_sectors": icp.get("target_sectors"),
+        },
+        "traces": pipeline.store.all_traces(),
+        "leads": leads,
+        "metrics": metrics.compute(pipeline.store),
+        "meta": meta,
+    }
+
+
+def _generate_hunt_draft(account_id: str, holder: HuntHolder) -> Dict[str, Any]:
+    """Live-Groq draft-expand for the CURRENT hunt's universe (not the static
+    dashboard one) -- same timeout+fallback+gate core, cached per hunt."""
+    pipeline, _, _ = holder.get()
+    if pipeline is None:
+        raise HTTPException(status_code=409, detail="no hunt has run yet")
+
+    cached = holder.get_cached_draft(account_id)
+    if cached is not None:
+        return cached
+
+    try:
+        account = pipeline.enricher.enrich(account_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"unknown account: {account_id}")
+    signals = pipeline.store.signals_for_account(account_id)
+
+    payload = _personalize_and_gate(account, signals)
+    holder.cache_draft(account_id, payload)
+    return payload
+
+
+def prewarm_hunt_top_leads(holder: HuntHolder, n: int = 2) -> None:
+    """Background, non-blocking: pre-generate live-Groq drafts for the top N
+    leads of the CURRENT hunt so the first draft-expand click is instant."""
+
+    def _run() -> None:
+        pipeline, _, _ = holder.get()
+        if pipeline is None:
+            return
+        top = metrics.compute(pipeline.store)["leads"][:n]
+        for lead in top:
+            try:
+                _generate_hunt_draft(lead["account_id"], holder)
+            except Exception:
+                pass  # best-effort -- the on-demand path still has its own fallback
+
+    threading.Thread(target=_run, daemon=True, name="hunt-prewarm").start()
+
+
+def mount_hunt_api(app: FastAPI, holder: HuntHolder) -> None:
+    @app.get("/api/hunt/options")
+    def hunt_options() -> dict:
+        return {
+            "presets": list_presets(),
+            "signal_types": [
+                {"id": t, "label": generate.SIGNAL_TYPE_LABELS[t]} for t in generate.CANONICAL_SIGNAL_TYPES
+            ],
+        }
+
+    @app.post("/api/hunt")
+    def run_hunt(body: HuntRequest) -> dict:
+        icp, accounts, startups, signals, meta = _resolve_hunt_inputs(body)
+        use_llm_scoring = meta["universe_source"] != "static"
+        with holder.lock:
+            store, pipeline = _run_hunt(icp, accounts, startups, signals, use_llm_scoring)
+            holder.set(pipeline, icp, meta)
+        prewarm_hunt_top_leads(holder)
+        return _hunt_payload(pipeline, icp, meta)
+
+    @app.get("/api/hunt/draft/{account_id}")
+    def get_hunt_draft(account_id: str) -> dict:
+        return _generate_hunt_draft(account_id, holder)
 
 
 class DemoRunRequest(BaseModel):

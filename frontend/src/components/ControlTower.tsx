@@ -1,99 +1,57 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import DarkMetricStrip from './primitives/DarkMetricStrip'
 import type { Metrics } from '../lib/api'
-
-const TIER_COLOR: Record<'A' | 'B' | 'C', string> = {
-  A: 'bg-emerald-500',
-  B: 'bg-amber-500',
-  C: 'bg-rose-500',
-}
-
-interface StatTileProps {
-  label: string
-  value: number
-  suffix?: string
-}
-
-function useCountUp(target: number, durationMs = 500): number {
-  const [value, setValue] = useState(0)
-
-  useEffect(() => {
-    const start = performance.now()
-    let frame: number
-
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / durationMs)
-      setValue(Math.round(target * (1 - (1 - progress) ** 3)))
-      if (progress < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [target, durationMs])
-
-  return value
-}
-
-function StatTile({ label, value, suffix = '' }: StatTileProps) {
-  const displayed = useCountUp(value)
-  return (
-    <div className="border border-white/10 bg-white/5 rounded-2xl px-4 py-3 flex-1 min-w-[110px]">
-      <div className="text-[10px] uppercase tracking-wider text-white/40">{label}</div>
-      <div className="font-display text-2xl font-semibold mt-1">
-        {displayed}
-        {suffix}
-      </div>
-    </div>
-  )
-}
 
 interface ControlTowerProps {
   metrics: Metrics
 }
 
+const TIER_COLOR: Record<'A' | 'B' | 'C', string> = {
+  A: '#34d399',
+  B: '#fbbf24',
+  C: '#fb7185',
+}
+
+const TIERS: Array<'A' | 'B' | 'C'> = ['A', 'B', 'C']
+
 function ControlTower({ metrics }: ControlTowerProps) {
-  const tierTotal = (metrics.tier_counts.A ?? 0) + (metrics.tier_counts.B ?? 0) + (metrics.tier_counts.C ?? 0)
+  const total = TIERS.reduce((sum, t) => sum + (metrics.tier_counts[t] ?? 0), 0) || 1
 
   return (
-    <section className="border border-white/10 bg-white/5 backdrop-blur-md rounded-[28px] p-6 flex flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
-        <StatTile label="Signals" value={metrics.signals_processed} />
-        <StatTile label="Accounts" value={metrics.unique_accounts} />
-        <StatTile label="Drafts" value={metrics.drafts} />
-        <StatTile label="Gate pass-rate" value={Math.round(metrics.gate_pass_rate * 100)} suffix="%" />
-        <StatTile label="Dispatched" value={metrics.dispatched} />
-        <StatTile label="Review-queued" value={metrics.review_queued} />
-      </div>
-
-      <div>
-        <div className="text-[10px] uppercase tracking-wider text-white/40 mb-1.5">
-          Tier distribution
-        </div>
-        <div className="flex h-2.5 rounded-full overflow-hidden bg-white/5">
-          {(['A', 'B', 'C'] as const).map((tier) => {
-            const count = metrics.tier_counts[tier] ?? 0
-            const pct = tierTotal ? (count / tierTotal) * 100 : 0
-            return (
-              <motion.div
-                key={tier}
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-                className={TIER_COLOR[tier]}
-                title={`Tier ${tier}: ${count}`}
-              />
-            )
-          })}
-        </div>
-        <div className="flex gap-4 mt-1.5 text-[11px] text-white/50">
-          {(['A', 'B', 'C'] as const).map((tier) => (
-            <span key={tier} className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${TIER_COLOR[tier]}`} />
-              Tier {tier}: {metrics.tier_counts[tier] ?? 0}
-            </span>
-          ))}
+    <div className="flex flex-col gap-3">
+      <DarkMetricStrip
+        metrics={[
+          { label: 'Signals processed', value: metrics.signals_processed },
+          { label: 'Unique accounts', value: metrics.unique_accounts },
+          { label: 'Drafts generated', value: metrics.drafts },
+          { label: 'Gate pass rate', value: Math.round(metrics.gate_pass_rate * 100), suffix: '%' },
+        ]}
+      />
+      <div className="dark-strip rounded-[24px] px-6 py-5 sm:px-10">
+        <div className="relative flex flex-wrap items-center gap-3">
+          <span className="shrink-0 text-[11px] uppercase tracking-wider text-white/50">Tier mix</span>
+          <div className="flex h-2 min-w-[80px] flex-1 overflow-hidden rounded-full bg-white/10">
+            {TIERS.map((t) => {
+              const count = metrics.tier_counts[t] ?? 0
+              if (count === 0) return null
+              return (
+                <div
+                  key={t}
+                  style={{ width: `${(count / total) * 100}%`, background: TIER_COLOR[t] }}
+                  className="h-full transition-all"
+                />
+              )
+            })}
+          </div>
+          <div className="flex gap-3">
+            {TIERS.map((t) => (
+              <span key={t} className="text-[11px] font-medium" style={{ color: TIER_COLOR[t] }}>
+                {t}:{metrics.tier_counts[t] ?? 0}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
-    </section>
+    </div>
   )
 }
 

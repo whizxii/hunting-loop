@@ -1,20 +1,37 @@
 /**
- * Typed fetch wrappers for the hunting-loop dashboard API (see ../../../api.py).
- * Plain functions, no generic fetch-hook abstraction -- four endpoints don't
- * warrant one.
+ * Typed fetch wrappers for the hunting-loop API (see ../../../api.py).
+ * Plain functions, no generic fetch-hook abstraction.
  */
 
 const API_URL = import.meta.env.VITE_API_URL
 
-export type IcpId = 'cvc' | 'alt'
+export type SourceKind = 'static' | 'llm' | 'fallback'
 
-export interface IcpInfo {
-  id: IcpId
-  file: string
-  market: string
+export interface HuntPreset {
+  id: string
+  label: string
+  tagline: string
+  mode: 'static' | 'generated'
 }
 
-export interface Lead {
+export interface SignalTypeOption {
+  id: string
+  label: string
+}
+
+export interface HuntOptions {
+  presets: HuntPreset[]
+  signal_types: SignalTypeOption[]
+}
+
+export interface HuntIcp {
+  market: string
+  product: string
+  description: string
+  target_sectors: string[]
+}
+
+export interface HuntLead {
   account_id: string
   account_name: string
   sector: string
@@ -22,6 +39,8 @@ export interface Lead {
   tier: 'A' | 'B' | 'C'
   fit: number
   density: number
+  rationale: string | null
+  fit_source: 'formula' | 'llm'
 }
 
 export type TraceEntry =
@@ -58,11 +77,25 @@ export interface Metrics {
   gate_pass_rate: number
 }
 
-export interface DashboardState {
-  icp: IcpInfo
+export interface HuntMeta {
+  icp_source: SourceKind
+  universe_source: SourceKind
+  signals_source: SourceKind
+}
+
+export interface HuntState {
+  icp: HuntIcp
   traces: TraceEntry[]
-  leads: Lead[]
+  leads: HuntLead[]
   metrics: Metrics
+  meta: HuntMeta
+}
+
+export interface HuntRequestBody {
+  icp_text?: string
+  preset?: string
+  companies?: string[]
+  signal_types?: string[]
 }
 
 export interface DraftResult {
@@ -103,19 +136,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
-export function getState(): Promise<DashboardState> {
-  return request<DashboardState>('/api/state')
+export function getHuntOptions(): Promise<HuntOptions> {
+  return request<HuntOptions>('/api/hunt/options')
 }
 
-export function runDemo(icp?: IcpId): Promise<DashboardState> {
-  return request<DashboardState>('/api/demo/run', {
+export function runHunt(body: HuntRequestBody): Promise<HuntState> {
+  return request<HuntState>('/api/hunt', {
     method: 'POST',
-    body: JSON.stringify(icp ? { icp } : {}),
+    body: JSON.stringify(body),
   })
 }
 
-export function getDraft(accountId: string): Promise<DraftResult> {
-  return request<DraftResult>(`/api/draft/${encodeURIComponent(accountId)}`)
+export function getHuntDraft(accountId: string): Promise<DraftResult> {
+  return request<DraftResult>(`/api/hunt/draft/${encodeURIComponent(accountId)}`)
 }
 
 export function runGateSelfTest(): Promise<SelfTestResult> {

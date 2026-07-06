@@ -1,58 +1,90 @@
 import { useEffect, useState } from 'react'
+import AmbientBlobs from './components/primitives/AmbientBlobs'
+import Reveal from './components/primitives/Reveal'
 import ControlTower from './components/ControlTower'
 import GateSelfTest from './components/GateSelfTest'
 import Header from './components/Header'
 import LeadsTable from './components/LeadsTable'
+import SetupPanel from './components/SetupPanel'
 import TraceFeed from './components/TraceFeed'
-import { getState, runDemo, type DashboardState, type IcpId } from './lib/api'
+import {
+  getHuntOptions,
+  runHunt,
+  type HuntOptions,
+  type HuntRequestBody,
+  type HuntState,
+} from './lib/api'
 
 const LEGEND = [
-  'real: scoring / gate / orchestration',
-  'mocked (free-default): enrichment / dispatch',
+  'real: scoring reasoning / gate / orchestration',
+  'generated (free + example): target universe / signals',
   'drafts: live Groq on expand',
 ]
 
 function App() {
-  const [state, setState] = useState<DashboardState | null>(null)
+  const [options, setOptions] = useState<HuntOptions | null>(null)
+  const [state, setState] = useState<HuntState | null>(null)
+  const [activePreset, setActivePreset] = useState<string | null>('cvc')
   const [error, setError] = useState<string | null>(null)
-  const [isRunning, setIsRunning] = useState(false)
+  const [isHunting, setIsHunting] = useState(false)
 
   useEffect(() => {
-    getState()
+    getHuntOptions()
+      .then(setOptions)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load options'))
+
+    runHunt({ preset: 'cvc' })
       .then(setState)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to load'))
   }, [])
 
-  const handleRunDemo = (icp: IcpId): void => {
-    setIsRunning(true)
+  const handleHunt = (body: HuntRequestBody): void => {
+    setIsHunting(true)
     setError(null)
-    runDemo(icp)
+    setActivePreset(body.preset ?? null)
+    runHunt(body)
       .then(setState)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to run demo'))
-      .finally(() => setIsRunning(false))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'failed to hunt'))
+      .finally(() => setIsHunting(false))
   }
 
   return (
-    <div className="min-h-screen bg-obsidian text-white font-body px-4 py-6 sm:px-8">
-      <div className="max-w-5xl mx-auto flex flex-col gap-5">
-        <Header icp={state?.icp ?? null} isRunning={isRunning} onRunDemo={handleRunDemo} />
+    <div className="min-h-screen px-4 py-6 font-body text-maze-black sm:px-8">
+      <AmbientBlobs />
+      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+        <Header icp={state?.icp ?? null} />
+
+        <SetupPanel
+          options={options}
+          activePreset={activePreset}
+          isHunting={isHunting}
+          onHunt={handleHunt}
+        />
 
         {error && (
-          <div className="border border-rose-500/30 bg-rose-500/10 text-rose-300 rounded-2xl px-4 py-3 text-sm">
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 px-4 py-3 text-sm text-rose-700">
             {error}
           </div>
         )}
 
         {state && (
           <>
-            <ControlTower metrics={state.metrics} />
-            <TraceFeed traces={state.traces} />
-            <LeadsTable leads={state.leads} />
-            <GateSelfTest />
+            <Reveal viewport={false}>
+              <ControlTower metrics={state.metrics} />
+            </Reveal>
+            <Reveal viewport={false} delay={0.06}>
+              <TraceFeed traces={state.traces} />
+            </Reveal>
+            <Reveal viewport={false} delay={0.12}>
+              <LeadsTable leads={state.leads} />
+            </Reveal>
+            <Reveal viewport={false} delay={0.18}>
+              <GateSelfTest />
+            </Reveal>
           </>
         )}
 
-        <footer className="flex flex-wrap gap-x-4 gap-y-1 justify-center text-[11px] text-white/30 py-2">
+        <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1 py-2 text-[11px] text-maze-gray/70">
           {LEGEND.map((item) => (
             <span key={item}>{item}</span>
           ))}

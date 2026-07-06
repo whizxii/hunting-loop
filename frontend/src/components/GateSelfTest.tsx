@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Flag, Loader2, ShieldAlert } from 'lucide-react'
+import GlassCard from './primitives/GlassCard'
 import { runGateSelfTest, type SelfTestResult } from '../lib/api'
 
 function GateSelfTest() {
@@ -16,13 +17,13 @@ function GateSelfTest() {
   }
 
   return (
-    <section className="border border-white/10 bg-white/5 backdrop-blur-md rounded-[28px] p-6 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
+    <GlassCard className="flex flex-col gap-3 p-6">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-white/40">
+          <div className="text-[11px] uppercase tracking-wider text-maze-gray">
             Gate self-test — adversarial
           </div>
-          <p className="text-sm text-white/60 mt-1">
+          <p className="mt-1 text-sm text-maze-black/70">
             Feed the gate a draft naming a startup that doesn't exist. It should catch it.
           </p>
         </div>
@@ -30,7 +31,7 @@ function GateSelfTest() {
           type="button"
           onClick={handleRun}
           disabled={isRunning}
-          className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border border-white/15 hover:bg-white/10 transition-colors disabled:opacity-60 shrink-0"
+          className="flex shrink-0 items-center gap-2 rounded-full border border-maze-black/15 px-4 py-2 text-sm font-medium transition-colors hover:bg-maze-black/5 disabled:opacity-60"
         >
           {isRunning ? <Loader2 size={14} className="animate-spin" /> : <ShieldAlert size={14} />}
           Run adversarial test
@@ -43,24 +44,24 @@ function GateSelfTest() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="border border-amber-500/30 bg-amber-500/10 rounded-2xl px-4 py-3 text-sm flex flex-col gap-1.5"
+            className="flex flex-col gap-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm"
           >
-            <div className="flex items-center gap-2 text-amber-300 font-medium">
+            <div className="flex items-center gap-2 font-medium text-amber-700">
               <Flag size={14} />
               fed a draft naming "{result.fake_entity}" (not in the data)
             </div>
-            <div className="text-white/70">
+            <div className="text-maze-black/70">
               gate {result.passed ? 'PASS' : 'REVIEW'} (confidence {result.confidence.toFixed(2)})
             </div>
             {result.reasons.map((reason) => (
-              <div key={reason} className="text-white/50 text-xs">
+              <div key={reason} className="text-xs text-maze-gray">
                 → {reason}
               </div>
             ))}
           </motion.div>
         )}
       </AnimatePresence>
-    </section>
+    </GlassCard>
   )
 }
 

@@ -6,32 +6,68 @@
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 
-/* Design tokens ported from kunj-portfolio-v3-repo's tailwind.config.ts
-   (brand-red/brand-orange-light/gradient/glow are exact ports; the obsidian
-   dark palette and semantic tier colors are this dashboard's own additions --
-   see the design-language notes in the build plan for the full rationale). */
+/* Design tokens ported from tech-unclutr/unclutr-monorep (website-live branch,
+   website/components/pilot/*) -- the user's own product design system. See
+   the build plan's "Design language" section for the full source reference. */
 @theme {
-  --color-obsidian: #0a0a0c;
-  --color-obsidian-light: #1d1d1f;
-  --color-brand-red: #E8192C;
-  --color-brand-orange: #FF6040;
-  --color-brand-dark: #C8331E;
+  --color-cream: #f5f2ed;
+  --color-peach: #fbf4ec;
+  --color-maze-black: #212121;
+  --color-maze-gray: #757575;
+  --color-brand-orange: #ff6b00;
+  --color-brand-peach: #ff8a4c;
 
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
 
-  --shadow-brand-glow: 0 0 40px -10px rgba(232, 25, 44, 0.4);
+  --shadow-brand-glow: 0 0 40px -10px rgba(255, 107, 0, 0.4);
+  --shadow-premium: 0 20px 40px -10px rgba(0, 0, 0, 0.08), 0 10px 20px -5px rgba(0, 0, 0, 0.04);
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
-  background: var(--color-obsidian);
-  color: #f5f5f5;
+  background: var(--color-cream);
+  color: var(--color-maze-black);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Signature glass card -- ported (near verbatim) from the pilot hero card. */
+.glass-card {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.3) 40%,
+    rgba(255, 255, 255, 0.25) 60%,
+    rgba(255, 255, 255, 0.45) 100%
+  );
+  backdrop-filter: blur(48px) saturate(2);
+  -webkit-backdrop-filter: blur(48px) saturate(2);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--shadow-premium), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Dark contrast strip -- #212121 + a soft orange radial glow, for metric
+   blocks (the cream <-> dark rhythm is core to the pilot look). */
+.dark-strip {
+  background: var(--color-maze-black);
+  position: relative;
+  overflow: hidden;
+}
+
+.dark-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255, 138, 76, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+::selection {
+  background: rgba(255, 107, 0, 0.2);
 }

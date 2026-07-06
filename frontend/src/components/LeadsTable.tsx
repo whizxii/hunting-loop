@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, Loader2, Sparkles } from 'lucide-react'
-import { getDraft, type DraftResult, type Lead } from '../lib/api'
+import GlassCard from './primitives/GlassCard'
+import { getHuntDraft, type DraftResult, type HuntLead } from '../lib/api'
 
 const TIER_COLOR: Record<'A' | 'B' | 'C', string> = {
-  A: 'text-emerald-400 border-emerald-500/30',
-  B: 'text-amber-400 border-amber-500/30',
-  C: 'text-rose-400 border-rose-500/30',
+  A: 'text-emerald-600 border-emerald-500/30 bg-emerald-500/5',
+  B: 'text-amber-600 border-amber-500/30 bg-amber-500/5',
+  C: 'text-rose-600 border-rose-500/30 bg-rose-500/5',
 }
 
 interface DraftPanelProps {
@@ -15,30 +16,26 @@ interface DraftPanelProps {
 
 function DraftPanel({ draft }: DraftPanelProps) {
   const isLive = draft.provider.startsWith('groq:')
-  const decisionColor = draft.decision === 'dispatched' ? 'text-emerald-400' : 'text-amber-400'
+  const decisionColor = draft.decision === 'dispatched' ? 'text-emerald-600' : 'text-amber-600'
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-1">
+    <div className="flex flex-col gap-3 px-4 pb-4 pt-1 sm:px-6">
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         <span
-          className={`flex items-center gap-1 px-2 py-0.5 rounded-full border ${
-            isLive
-              ? 'border-brand-orange/40 text-brand-orange'
-              : 'border-white/15 text-white/50'
+          className={`flex items-center gap-1 rounded-full border px-2 py-0.5 ${
+            isLive ? 'border-brand-orange/40 text-brand-orange' : 'border-maze-black/15 text-maze-gray'
           }`}
         >
           <Sparkles size={11} />
-          {isLive
-            ? `live re-generation for this view · ${draft.provider}`
-            : draft.provider}
+          {isLive ? `live re-generation for this view · ${draft.provider}` : draft.provider}
         </span>
-        <span className={`px-2 py-0.5 rounded-full border border-white/10 ${decisionColor}`}>
+        <span className={`rounded-full border border-maze-black/10 px-2 py-0.5 ${decisionColor}`}>
           gate: {draft.decision} ({draft.confidence.toFixed(2)})
         </span>
       </div>
 
-      <p className="text-sm text-white/80 whitespace-pre-line leading-relaxed">{draft.opener}</p>
-      <p className="text-sm text-white/60 whitespace-pre-line leading-relaxed border-t border-white/10 pt-3">
+      <p className="whitespace-pre-line text-sm leading-relaxed text-maze-black/85">{draft.opener}</p>
+      <p className="whitespace-pre-line border-t border-maze-black/10 pt-3 text-sm leading-relaxed text-maze-gray">
         {draft.report}
       </p>
     </div>
@@ -46,7 +43,7 @@ function DraftPanel({ draft }: DraftPanelProps) {
 }
 
 interface LeadsTableProps {
-  leads: Lead[]
+  leads: HuntLead[]
 }
 
 function LeadsTable({ leads }: LeadsTableProps) {
@@ -62,21 +59,21 @@ function LeadsTable({ leads }: LeadsTableProps) {
     setExpandedId(accountId)
     if (!drafts.has(accountId)) {
       setPendingId(accountId)
-      getDraft(accountId)
+      getHuntDraft(accountId)
         .then((draft) => {
           setDrafts((prev) => new Map(prev).set(accountId, draft))
         })
         .catch(() => {
-          // leave unset; row shows a quiet inline retry-free empty state
+          // leave unset; row shows a quiet inline empty state
         })
         .finally(() => setPendingId(null))
     }
   }
 
   return (
-    <section className="border border-white/10 bg-white/5 backdrop-blur-md rounded-[28px] p-6 flex flex-col gap-2">
-      <div className="text-[10px] uppercase tracking-wider text-white/40">
-        Leads — click to see a live draft
+    <GlassCard className="flex flex-col gap-2 p-6">
+      <div className="text-[11px] uppercase tracking-wider text-maze-gray">
+        Leads — ranked by ICP fit + signal density, click to see a live draft
       </div>
       {leads.map((lead) => {
         const isExpanded = expandedId === lead.account_id
@@ -86,33 +83,35 @@ function LeadsTable({ leads }: LeadsTableProps) {
         return (
           <div
             key={lead.account_id}
-            className="border border-white/10 bg-white/[0.03] rounded-2xl overflow-hidden"
+            className="overflow-hidden rounded-2xl border border-maze-black/10 bg-white/40"
           >
             <button
               type="button"
               onClick={() => toggle(lead.account_id)}
-              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-left hover:bg-white/5 transition-colors"
+              className="flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors hover:bg-white/40 sm:px-6"
             >
-              <span
-                className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${TIER_COLOR[lead.tier]}`}
-              >
-                {lead.tier}
-              </span>
-              <span className="font-medium text-white/90 w-40 truncate">{lead.account_name}</span>
-              <span className="text-white/30 hidden sm:inline">{lead.sector}</span>
-              <span className="font-display font-semibold ml-auto">{lead.score}</span>
-              <div className="hidden md:flex items-center gap-1.5 w-24">
-                <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-white/40"
-                    style={{ width: `${lead.fit * 100}%` }}
-                  />
+              <div className="flex items-center gap-3 text-sm">
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${TIER_COLOR[lead.tier]}`}
+                >
+                  {lead.tier}
+                </span>
+                <span className="w-40 truncate font-medium text-maze-black">{lead.account_name}</span>
+                <span className="hidden text-maze-gray sm:inline">{lead.sector}</span>
+                <span className="ml-auto font-display font-semibold text-maze-black">{lead.score}</span>
+                <div className="hidden w-24 items-center gap-1.5 md:flex">
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-maze-black/10">
+                    <div className="h-full bg-brand-orange" style={{ width: `${lead.fit * 100}%` }} />
+                  </div>
                 </div>
+                <ChevronDown
+                  size={15}
+                  className={`text-maze-gray transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                />
               </div>
-              <ChevronDown
-                size={15}
-                className={`text-white/40 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-              />
+              {lead.rationale && (
+                <p className="truncate pl-0.5 text-xs italic text-maze-gray">{lead.rationale}</p>
+              )}
             </button>
 
             <AnimatePresence initial={false}>
@@ -122,17 +121,17 @@ function LeadsTable({ leads }: LeadsTableProps) {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className="border-t border-white/10"
+                  className="border-t border-maze-black/10"
                 >
                   {isPending && (
-                    <div className="flex items-center gap-2 px-4 py-4 text-sm text-white/50">
+                    <div className="flex items-center gap-2 px-4 py-4 text-sm text-maze-gray sm:px-6">
                       <Loader2 size={14} className="animate-spin" />
                       generating with Groq…
                     </div>
                   )}
                   {!isPending && draft && <DraftPanel draft={draft} />}
                   {!isPending && !draft && (
-                    <div className="px-4 py-4 text-sm text-white/40">
+                    <div className="px-4 py-4 text-sm text-maze-gray sm:px-6">
                       couldn't load a draft for this account.
                     </div>
                   )}
@@ -142,7 +141,7 @@ function LeadsTable({ leads }: LeadsTableProps) {
           </div>
         )
       })}
-    </section>
+    </GlassCard>
   )
 }
 

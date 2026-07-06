@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import GlassCard from './primitives/GlassCard'
 import type { TraceEntry } from '../lib/api'
 
 const SIGNAL_ICON: Record<string, LucideIcon> = {
@@ -21,9 +22,9 @@ const SIGNAL_ICON: Record<string, LucideIcon> = {
 }
 
 const TIER_TEXT: Record<'A' | 'B' | 'C', string> = {
-  A: 'text-emerald-400',
-  B: 'text-amber-400',
-  C: 'text-rose-400',
+  A: 'text-emerald-600',
+  B: 'text-amber-600',
+  C: 'text-rose-600',
 }
 
 function formatTime(ts: string): string {
@@ -47,16 +48,16 @@ function TraceRow({ entry, index }: TraceRowProps) {
     return (
       <motion.div
         {...rowMotion}
-        className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/5 bg-white/[0.02] text-white/40 text-sm"
+        className="flex items-center gap-3 rounded-xl border border-maze-black/5 bg-white/20 px-4 py-2.5 text-sm text-maze-gray"
       >
-        <span className="text-[10px] font-mono tabular-nums w-10">{formatTime(entry.ts)}</span>
-        <span className="text-[10px] uppercase tracking-wider border border-white/10 rounded-full px-2 py-0.5">
+        <span className="w-10 font-mono text-[10px] tabular-nums">{formatTime(entry.ts)}</span>
+        <span className="rounded-full border border-maze-black/10 px-2 py-0.5 text-[10px] uppercase tracking-wider">
           dedupe
         </span>
         <span>{entry.signal_type}</span>
-        <span className="text-white/25">·</span>
+        <span className="text-maze-black/20">·</span>
         <span>{entry.account_id}</span>
-        <span className="text-white/25 ml-auto">already seen today, skipped</span>
+        <span className="ml-auto text-maze-black/20">already seen today, skipped</span>
       </motion.div>
     )
   }
@@ -67,27 +68,19 @@ function TraceRow({ entry, index }: TraceRowProps) {
   return (
     <motion.div
       {...rowMotion}
-      className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/[0.07] transition-colors text-sm"
+      className="flex items-center gap-3 rounded-xl border border-maze-black/10 bg-white/40 px-4 py-3 text-sm transition-colors hover:bg-white/60"
     >
-      <span className="text-[10px] font-mono tabular-nums text-white/40 w-10">
-        {formatTime(entry.ts)}
-      </span>
-      <Icon size={15} className="text-white/50 shrink-0" />
-      <span className="font-medium text-white/90 w-32 truncate">{entry.account_name}</span>
-      <span className="text-white/30 hidden sm:inline">{entry.signal_type}</span>
+      <span className="w-10 font-mono text-[10px] tabular-nums text-maze-gray">{formatTime(entry.ts)}</span>
+      <Icon size={15} className="shrink-0 text-maze-gray" />
+      <span className="w-32 truncate font-medium text-maze-black">{entry.account_name}</span>
+      <span className="hidden text-maze-gray sm:inline">{entry.signal_type}</span>
 
-      <span className={`font-display font-semibold ml-auto ${tierColor}`}>
-        {entry.score}
-      </span>
-      <span className={`text-[10px] uppercase tracking-wider ${tierColor}`}>
-        tier {entry.tier}
-      </span>
+      <span className={`ml-auto font-display font-semibold ${tierColor}`}>{entry.score}</span>
+      <span className={`text-[10px] uppercase tracking-wider ${tierColor}`}>tier {entry.tier}</span>
 
       <span
-        className={`flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${
-          entry.gate_passed
-            ? 'border-emerald-500/30 text-emerald-400'
-            : 'border-amber-500/30 text-amber-400'
+        className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+          entry.gate_passed ? 'border-emerald-500/30 text-emerald-600' : 'border-amber-500/30 text-amber-600'
         }`}
       >
         {entry.gate_passed ? <CheckCircle2 size={11} /> : <Flag size={11} />}
@@ -103,14 +96,12 @@ interface TraceFeedProps {
 
 function TraceFeed({ traces }: TraceFeedProps) {
   return (
-    <section className="border border-white/10 bg-white/5 backdrop-blur-md rounded-[28px] p-6 flex flex-col gap-3">
-      <div className="text-[10px] uppercase tracking-wider text-white/40">Live trace</div>
-      <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto pr-1">
+    <GlassCard className="flex flex-col gap-3 p-6">
+      <div className="text-[11px] uppercase tracking-wider text-maze-gray">Live trace</div>
+      <div className="flex max-h-[420px] flex-col gap-2 overflow-y-auto pr-1">
         <AnimatePresence mode="popLayout">
           {traces.length === 0 ? (
-            <div className="text-white/30 text-sm py-8 text-center">
-              Click "Run Demo" to hunt.
-            </div>
+            <div className="py-8 text-center text-sm text-maze-gray">Run a hunt to see the trace.</div>
           ) : (
             traces.map((entry, i) => (
               <TraceRow key={`${entry.account_id}-${entry.ts}-${i}`} entry={entry} index={i} />
@@ -118,7 +109,7 @@ function TraceFeed({ traces }: TraceFeedProps) {
           )}
         </AnimatePresence>
       </div>
-    </section>
+    </GlassCard>
   )
 }
 

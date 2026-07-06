@@ -31,6 +31,13 @@ def _short_product(product: str) -> str:
             first = first[len(prefix):]
             break
     first = first.strip()
+    # The template says "our {product}", so a leading article would double up
+    # ("our an AI-powered..."); drop it.
+    for article in ("a ", "an ", "the "):
+        if first.lower().startswith(article):
+            first = first[len(article):]
+            break
+    first = first.strip()
     if len(first) > 70:
         first = first[:70].rsplit(" ", 1)[0]
     return first or "our product"

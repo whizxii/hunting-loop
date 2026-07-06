@@ -258,7 +258,7 @@ def _resolve_hunt_inputs(
     use_static = preset_id == "cvc" and not icp_text and not companies and not signal_types
     if use_static:
         icp = dict(load_icp(path=ICP_FILES["cvc"]), icp_source="static")
-        meta = {"icp_source": "static", "universe_source": "static", "signals_source": "static"}
+        meta = {"icp_source": "static", "universe_source": "static", "signals_source": "static", "news_used": []}
         return icp, load_accounts(), load_startups(), load_signals(), meta
 
     if icp_text:
@@ -275,6 +275,7 @@ def _resolve_hunt_inputs(
         "icp_source": icp.get("icp_source", "llm"),
         "universe_source": market["universe_source"],
         "signals_source": market["signals_source"],
+        "news_used": market.get("news_used", []),
     }
     return icp, market["accounts"], market["startups"], market["signals"], meta
 

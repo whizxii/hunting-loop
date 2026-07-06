@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import Disclaimer from './primitives/Disclaimer'
 import GlassCard from './primitives/GlassCard'
 import type { TraceEntry } from '../lib/api'
 
@@ -97,7 +98,13 @@ interface TraceFeedProps {
 function TraceFeed({ traces }: TraceFeedProps) {
   return (
     <GlassCard className="flex flex-col gap-3 p-6">
-      <div className="text-[11px] uppercase tracking-wider text-maze-gray">Live trace</div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[11px] uppercase tracking-wider text-maze-gray">Live trace</div>
+        <Disclaimer
+          now="Demo generates a realistic signal set, plus samples free public news for companies you paste in."
+          unlock="Production connects paid signal sources (funding/hiring/intent data) and your CRM for full coverage."
+        />
+      </div>
       <div className="flex max-h-[420px] flex-col gap-2 overflow-y-auto pr-1">
         <AnimatePresence mode="popLayout">
           {traces.length === 0 ? (

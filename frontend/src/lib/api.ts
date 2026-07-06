@@ -81,6 +81,7 @@ export interface HuntMeta {
   icp_source: SourceKind
   universe_source: SourceKind
   signals_source: SourceKind
+  news_used: string[]
 }
 
 export interface HuntState {

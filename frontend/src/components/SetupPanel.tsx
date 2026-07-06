@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
+import Disclaimer from './primitives/Disclaimer'
 import GlassCard from './primitives/GlassCard'
 import type { HuntOptions, HuntRequestBody } from '../lib/api'
 
@@ -88,9 +89,15 @@ function SetupPanel({ options, activePreset, isHunting, onHunt }: SetupPanelProp
       )}
 
       <div className="flex flex-col gap-2">
-        <span className="text-[11px] uppercase tracking-wider text-maze-gray">
-          Optional -- paste target companies (comma or newline separated)
-        </span>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] uppercase tracking-wider text-maze-gray">
+            Optional -- paste target companies (comma or newline separated)
+          </span>
+          <Disclaimer
+            now="Real company names get one real, free public-news lookup per company (when available)."
+            unlock="Production adds paid signal sources for full, structured coverage beyond headlines."
+          />
+        </div>
         <textarea
           value={companiesText}
           onChange={(e) => setCompaniesText(e.target.value)}

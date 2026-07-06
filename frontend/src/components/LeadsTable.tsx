@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, Loader2, Sparkles } from 'lucide-react'
+import Disclaimer from './primitives/Disclaimer'
 import GlassCard from './primitives/GlassCard'
 import { getHuntDraft, type DraftResult, type HuntLead } from '../lib/api'
 
@@ -32,6 +33,10 @@ function DraftPanel({ draft }: DraftPanelProps) {
         <span className={`rounded-full border border-maze-black/10 px-2 py-0.5 ${decisionColor}`}>
           gate: {draft.decision} ({draft.confidence.toFixed(2)})
         </span>
+        <Disclaimer
+          now="Running a free hosted model for the demo."
+          unlock="Production uses a stronger tuned model plus guardrails for higher-fidelity output."
+        />
       </div>
 
       <p className="whitespace-pre-line text-sm leading-relaxed text-maze-black/85">{draft.opener}</p>
@@ -44,9 +49,11 @@ function DraftPanel({ draft }: DraftPanelProps) {
 
 interface LeadsTableProps {
   leads: HuntLead[]
+  newsAccountIds?: string[]
 }
 
-function LeadsTable({ leads }: LeadsTableProps) {
+function LeadsTable({ leads, newsAccountIds = [] }: LeadsTableProps) {
+  const newsSet = new Set(newsAccountIds)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Map<string, DraftResult>>(new Map())
   const [pendingId, setPendingId] = useState<string | null>(null)
@@ -72,8 +79,14 @@ function LeadsTable({ leads }: LeadsTableProps) {
 
   return (
     <GlassCard className="flex flex-col gap-2 p-6">
-      <div className="text-[11px] uppercase tracking-wider text-maze-gray">
-        Leads — ranked by ICP fit + signal density, click to see a live draft
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[11px] uppercase tracking-wider text-maze-gray">
+          Leads — ranked by ICP fit + signal density, click to see a live draft
+        </div>
+        <Disclaimer
+          now="Firmographics and contacts shown here are illustrative."
+          unlock="Production plugs in Clay/Apollo-class providers for verified data."
+        />
       </div>
       {leads.map((lead) => {
         const isExpanded = expandedId === lead.account_id
@@ -98,6 +111,11 @@ function LeadsTable({ leads }: LeadsTableProps) {
                 </span>
                 <span className="w-40 truncate font-medium text-maze-black">{lead.account_name}</span>
                 <span className="hidden text-maze-gray sm:inline">{lead.sector}</span>
+                {newsSet.has(lead.account_id) && (
+                  <span className="hidden rounded-full border border-brand-orange/30 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-brand-orange sm:inline">
+                    live news
+                  </span>
+                )}
                 <span className="ml-auto font-display font-semibold text-maze-black">{lead.score}</span>
                 <div className="hidden w-24 items-center gap-1.5 md:flex">
                   <div className="h-1 flex-1 overflow-hidden rounded-full bg-maze-black/10">

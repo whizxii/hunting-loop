@@ -100,7 +100,7 @@ function App() {
               <TraceFeed traces={state.traces} />
             </Reveal>
             <Reveal viewport={false} delay={0.12}>
-              <LeadsTable leads={state.leads} />
+              <LeadsTable leads={state.leads} newsAccountIds={state.meta.news_used} />
             </Reveal>
             <Reveal viewport={false} delay={0.18}>
               <GateSelfTest />

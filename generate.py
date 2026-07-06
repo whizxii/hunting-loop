@@ -530,12 +530,32 @@ def build_market(
 
     accounts, startups, universe_source = generate_universe(icp, seed_companies=seed_companies)
     signals, signals_source = generate_signals(icp, accounts, allowed_types=allowed_types)
+
+    # Optional, non-load-bearing real signal: only worth trying for real,
+    # user-pasted company names (a generated fictional company would never
+    # turn up real news). Any failure here is silent -- the generated signal
+    # for that account is simply kept.
+    news_used: List[str] = []
+    if seed_companies:
+        from signals.news import fetch_real_signals
+
+        real_signals = fetch_real_signals({acc_id: acc.name for acc_id, acc in accounts.items()})
+        if real_signals:
+            signals = [
+                sig
+                for sig in signals
+                if not (sig.account_id in real_signals and sig.signal_type == "portfolio_news")
+            ]
+            signals.extend(real_signals.values())
+            news_used = list(real_signals.keys())
+
     result = {
         "accounts": accounts,
         "startups": startups,
         "signals": signals,
         "universe_source": universe_source,
         "signals_source": signals_source,
+        "news_used": news_used,
         "source": "llm" if universe_source == "llm" and signals_source == "llm" else "fallback",
     }
     with _market_cache_lock:

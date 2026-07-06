@@ -176,12 +176,35 @@ def _fallback_icp(text: str) -> dict:
     }
 
 
+_icp_cache: Dict[str, dict] = {}
+_icp_cache_lock = threading.Lock()
+
+
 def parse_icp(text: str) -> dict:
     """Turn free-form ICP text into the structured dict shape load_icp() produces.
 
     Validated end-to-end; on any failure (no key, timeout, bad JSON, schema
     mismatch) returns a generic-but-honest fallback ICP instead of raising.
+
+    Cached per exact input text: without this, re-hunting the same preset or
+    the same typed ICP would call Groq again each time AND (since the LLM
+    isn't deterministic) produce a slightly different icp dict -- which would
+    also bust build_market's cache downstream. Caching here is what makes a
+    repeated hunt during a demo/recording actually Groq-call-free.
     """
+    key = hashlib.sha256(text.encode()).hexdigest()
+    with _icp_cache_lock:
+        cached = _icp_cache.get(key)
+    if cached is not None:
+        return cached
+
+    result = _parse_icp_uncached(text)
+    with _icp_cache_lock:
+        _icp_cache[key] = result
+    return result
+
+
+def _parse_icp_uncached(text: str) -> dict:
     client = _groq_client()
     if client is not None:
         raw = _call_json(client, _ICP_SYSTEM, f"SELLER DESCRIPTION:\n{text}", max_tokens=900)

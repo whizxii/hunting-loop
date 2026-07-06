@@ -43,7 +43,7 @@ app = create_app(pipeline)
 # replays never mutate the state the webhook route above relies on.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=config.CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -83,8 +83,8 @@ if __name__ == "__main__":
     import uvicorn
 
     scheduler = start_scheduler()
-    print(f"[main] serving on http://0.0.0.0:8000  (RSS feeds: {len(config.RSS_FEEDS)})")
+    print(f"[main] serving on http://0.0.0.0:{config.PORT}  (RSS feeds: {len(config.RSS_FEEDS)})")
     try:
-        uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
+        uvicorn.run(app, host="0.0.0.0", port=config.PORT, log_level="info")
     finally:
         scheduler.shutdown(wait=False)

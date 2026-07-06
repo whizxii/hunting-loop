@@ -100,6 +100,21 @@ SMTP_PASSWORD: Optional[str] = os.getenv("SMTP_PASSWORD")
 
 
 # --------------------------------------------------------------------------- #
+# HTTP server
+# --------------------------------------------------------------------------- #
+# Hosts allowed to call the API cross-origin. Defaults cover local dev; the
+# deployed frontend's origin is added via this env var, not a code change.
+CORS_ORIGINS = [
+    o for o in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if o.strip()
+]
+
+PORT = int(os.getenv("PORT", "8000"))
+
+
+# --------------------------------------------------------------------------- #
 # Signals (live poller layer)
 # --------------------------------------------------------------------------- #
 # RSS feeds the live poller reads in main.py. The demo does NOT use these -- it
